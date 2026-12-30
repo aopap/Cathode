@@ -1,0 +1,623 @@
+{
+  "name": "PS1 Classic Blue",
+  "debug": false,
+  "identifier": "com.cathode.ps1classicblue",
+  "type": 0,
+  "portrait": {
+    "background": "portrait-ipad.pdf",
+    "mappingSize": {
+      "width": 768,
+      "height": 448
+    },
+    "extendedEdges": {
+      "left": 20,
+      "top": 20,
+      "bottom": 20,
+      "right": 20
+    },
+    "menu": {
+      "x": 339,
+      "y": 75,
+      "width": 90,
+      "height": 36
+    },
+    "select": {
+      "x": 239,
+      "y": 397,
+      "width": 90,
+      "height": 36
+    },
+    "start": {
+      "x": 439,
+      "y": 397,
+      "width": 90,
+      "height": 36
+    },
+    "l": {
+      "x": 0,
+      "y": 10,
+      "width": 120,
+      "height": 30
+    },
+    "r": {
+      "x": 648,
+      "y": 10,
+      "width": 120,
+      "height": 30
+    },
+    "dpad": {
+      "x": 20,
+      "y": 140,
+      "width": 188,
+      "height": 188,
+      "extendedEdges": {
+        "left": 10,
+        "top": 10,
+        "bottom": 10,
+        "right": 10
+      }
+    },
+    "triangle": {
+      "x": 622,
+      "y": 128,
+      "width": 76,
+      "height": 76
+    },
+    "square": {
+      "x": 562,
+      "y": 188,
+      "width": 76,
+      "height": 76
+    },
+    "circle": {
+      "x": 682,
+      "y": 188,
+      "width": 76,
+      "height": 76
+    },
+    "cross": {
+      "x": 622,
+      "y": 248,
+      "width": 76,
+      "height": 76
+    }
+  },
+  "landscape": {
+    "background": "landscape-ipad.pdf",
+    "select": {
+      "y": 698,
+      "width": 98,
+      "x": 396,
+      "extendedEdges": {
+        "right": 18
+      },
+      "height": 50
+    },
+    "menu": {
+      "y": 20,
+      "width": 98,
+      "x": 463,
+      "height": 50
+    },
+    "extendedEdges": {
+      "left": 20,
+      "top": 20,
+      "bottom": 20,
+      "right": 20
+    },
+    "l": {
+      "y": 348,
+      "width": 138,
+      "x": 20,
+      "height": 72
+    },
+    "dpad": {
+      "y": 531,
+      "width": 217,
+      "x": 20,
+      "extendedEdges": {
+        "left": 40,
+        "top": 40,
+        "bottom": 40,
+        "right": 40
+      },
+      "height": 217
+    },
+    "mappingSize": {
+      "width": 1024,
+      "height": 768
+    },
+    "r": {
+      "y": 348,
+      "width": 138,
+      "x": 866,
+      "height": 72
+    },
+    "start": {
+      "y": 698,
+      "width": 98,
+      "x": 530,
+      "extendedEdges": {
+        "left": 18
+      },
+      "height": 50
+    },
+    "triangle": {
+      "x": 860,
+      "y": 552,
+      "width": 76,
+      "height": 76
+    },
+    "square": {
+      "x": 800,
+      "y": 612,
+      "width": 76,
+      "height": 76
+    },
+    "circle": {
+      "x": 920,
+      "y": 612,
+      "width": 76,
+      "height": 76
+    },
+    "cross": {
+      "x": 860,
+      "y": 672,
+      "width": 76,
+      "height": 76
+    },
+    "translucent": true
+  },
+  "iphone_narrow": {
+    "portrait": {
+      "background": "portrait-iphone_narrow.pdf",
+      "mappingSize": {
+        "width": 320,
+        "height": 240
+      },
+      "extendedEdges": {
+        "left": 8,
+        "top": 8,
+        "bottom": 8,
+        "right": 8
+      },
+      "l": {
+        "x": 0,
+        "y": 6,
+        "width": 80,
+        "height": 26
+      },
+      "r": {
+        "x": 240,
+        "y": 6,
+        "width": 80,
+        "height": 26
+      },
+      "dpad": {
+        "x": 6,
+        "y": 62,
+        "width": 122,
+        "height": 122,
+        "extendedEdges": {
+          "left": 6,
+          "top": 6,
+          "bottom": 6,
+          "right": 6
+        }
+      },
+      "triangle": {
+        "x": 218,
+        "y": 55,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "square": {
+        "x": 177,
+        "y": 96,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "circle": {
+        "x": 259,
+        "y": 96,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "cross": {
+        "x": 218,
+        "y": 137,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "menu": {
+        "x": 6,
+        "y": 208,
+        "width": 56,
+        "height": 24.2
+      },
+      "select": {
+        "x": 102,
+        "y": 208,
+        "width": 56,
+        "height": 24.2,
+        "extendedEdges": {
+          "left": 8,
+          "top": 3,
+          "bottom": 8,
+          "right": 2
+        }
+      },
+      "start": {
+        "x": 162,
+        "y": 208,
+        "width": 56,
+        "height": 24.2,
+        "extendedEdges": {
+          "left": 2,
+          "top": 3,
+          "bottom": 8,
+          "right": 8
+        }
+      }
+    },
+    "landscape": {
+      "background": "landscape-iphone_narrow.pdf",
+      "mappingSize": {
+        "width": 480,
+        "height": 320
+      },
+      "extendedEdges": {
+        "left": 10,
+        "top": 10,
+        "bottom": 10,
+        "right": 10
+      },
+      "l": {
+        "x": 14,
+        "y": 14,
+        "width": 90,
+        "height": 47
+      },
+      "r": {
+        "x": 376,
+        "y": 14,
+        "width": 90,
+        "height": 47
+      },
+      "menu": {
+        "x": 209,
+        "y": 14,
+        "width": 62,
+        "height": 26.8
+      },
+      "dpad": {
+        "x": 14,
+        "y": 164,
+        "width": 142,
+        "height": 142,
+        "extendedEdges": {
+          "left": 14,
+          "top": 14,
+          "bottom": 14,
+          "right": 14
+        }
+      },
+      "triangle": {
+        "x": 358,
+        "y": 152,
+        "width": 62,
+        "height": 62,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "square": {
+        "x": 312,
+        "y": 198,
+        "width": 62,
+        "height": 62,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "circle": {
+        "x": 404,
+        "y": 198,
+        "width": 62,
+        "height": 62,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "cross": {
+        "x": 358,
+        "y": 244,
+        "width": 62,
+        "height": 62,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "select": {
+        "x": 170,
+        "y": 279,
+        "width": 62,
+        "height": 26.8,
+        "extendedEdges": {
+          "left": 0,
+          "top": 4,
+          "right": 8
+        }
+      },
+      "start": {
+        "x": 248,
+        "y": 279,
+        "width": 62,
+        "height": 26.8,
+        "extendedEdges": {
+          "left": 8,
+          "top": 4,
+          "right": 4
+        }
+      },
+      "translucent": true
+    }
+  },
+  "iphone": {
+    "portrait": {
+      "background": "portrait-iphone.pdf",
+      "mappingSize": {
+        "width": 375,
+        "height": 384
+      },
+      "extendedEdges": {
+        "left": 8,
+        "top": 8,
+        "bottom": 8,
+        "right": 8
+      },
+      "l": {
+        "x": 0,
+        "y": 10,
+        "width": 108,
+        "height": 35
+      },
+      "r": {
+        "x": 267,
+        "y": 10,
+        "width": 108,
+        "height": 35
+      },
+      "menu": {
+        "x": 156,
+        "y": 37,
+        "width": 62,
+        "height": 26.8
+      },
+      "dpad": {
+        "x": 4,
+        "y": 169,
+        "width": 142,
+        "height": 142,
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "bottom": 8,
+          "right": 8
+        }
+      },
+      "triangle": {
+        "x": 267,
+        "y": 165,
+        "width": 58,
+        "height": 58,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "square": {
+        "x": 221,
+        "y": 211,
+        "width": 58,
+        "height": 58,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "circle": {
+        "x": 313,
+        "y": 211,
+        "width": 58,
+        "height": 58,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "cross": {
+        "x": 267,
+        "y": 257,
+        "width": 58,
+        "height": 58,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "select": {
+        "x": 130,
+        "y": 348,
+        "width": 56,
+        "height": 24.2,
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "bottom": 8,
+          "right": 2
+        }
+      },
+      "start": {
+        "x": 190,
+        "y": 348,
+        "width": 56,
+        "height": 24.2,
+        "extendedEdges": {
+          "left": 2,
+          "top": 8,
+          "bottom": 8,
+          "right": 8
+        }
+      }
+    },
+    "landscape": {
+      "background": "landscape-iphone.pdf",
+      "mappingSize": {
+        "width": 667,
+        "height": 362
+      },
+      "extendedEdges": {
+        "left": 10,
+        "top": 10,
+        "bottom": 10,
+        "right": 10
+      },
+      "l": {
+        "x": 4,
+        "y": 2,
+        "width": 100,
+        "height": 52
+      },
+      "r": {
+        "x": 563,
+        "y": 2,
+        "width": 100,
+        "height": 52
+      },
+      "menu": {
+        "x": 302,
+        "y": 2,
+        "width": 62,
+        "height": 26.8
+      },
+      "dpad": {
+        "x": 8,
+        "y": 218,
+        "width": 136,
+        "height": 136,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "triangle": {
+        "x": 563,
+        "y": 215,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "square": {
+        "x": 520,
+        "y": 258,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "circle": {
+        "x": 606,
+        "y": 258,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "cross": {
+        "x": 563,
+        "y": 301,
+        "width": 56,
+        "height": 56,
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "bottom": 12,
+          "right": 12
+        }
+      },
+      "select": {
+        "x": 261,
+        "y": 332,
+        "width": 62,
+        "height": 26.8
+      },
+      "start": {
+        "x": 344,
+        "y": 332,
+        "width": 62,
+        "height": 26.8
+      },
+      "translucent": true
+    }
+  }
+}

@@ -1,0 +1,934 @@
+{
+  "name": "DualShock Light",
+  "portrait": {
+    "background": "background.pdf",
+    "mappingSize": {
+      "width": 768,
+      "height": 448
+    },
+    "extendedEdges": {
+      "left": 20,
+      "top": 20,
+      "right": 20,
+      "bottom": 20
+    },
+    "l2": {
+      "x": 6.0,
+      "y": 8.0,
+      "width": 124.0,
+      "height": 40.5,
+      "asset": "L2.pdf"
+    },
+    "l1": {
+      "x": 6.0,
+      "y": 52.5,
+      "width": 124.0,
+      "height": 40.5,
+      "asset": "L1.pdf"
+    },
+    "r2": {
+      "x": 638.0,
+      "y": 8.0,
+      "width": 124.0,
+      "height": 40.5,
+      "asset": "R2.pdf"
+    },
+    "r1": {
+      "x": 638.0,
+      "y": 52.5,
+      "width": 124.0,
+      "height": 40.5,
+      "asset": "R1.pdf"
+    },
+    "menu": {
+      "x": 336.0,
+      "y": 22.0,
+      "width": 96.0,
+      "height": 41.5,
+      "asset": "MENU.pdf"
+    },
+    "dpad": {
+      "x": 14.0,
+      "y": 120.0,
+      "width": 164.0,
+      "height": 164.0,
+      "asset": "DPAD.pdf"
+    },
+    "leftStick": {
+      "x": 124.0,
+      "y": 316.0,
+      "width": 124.0,
+      "height": 124.0,
+      "asset": "stick_base.pdf",
+      "head": "stick_head.pdf"
+    },
+    "rightStick": {
+      "x": 520.0,
+      "y": 316.0,
+      "width": 124.0,
+      "height": 124.0,
+      "asset": "stick_base.pdf",
+      "head": "stick_head.pdf"
+    },
+    "l3": {
+      "x": 294.0,
+      "y": 342.0,
+      "width": 44.0,
+      "height": 44.0,
+      "asset": "L3.pdf"
+    },
+    "r3": {
+      "x": 430.0,
+      "y": 342.0,
+      "width": 44.0,
+      "height": 44.0,
+      "asset": "R3.pdf"
+    },
+    "triangle": {
+      "x": 626.0,
+      "y": 118.0,
+      "width": 68.0,
+      "height": 68.0,
+      "asset": "TRIANGLE.pdf"
+    },
+    "square": {
+      "x": 572.0,
+      "y": 172.0,
+      "width": 68.0,
+      "height": 68.0,
+      "asset": "SQUARE.pdf"
+    },
+    "circle": {
+      "x": 680.0,
+      "y": 172.0,
+      "width": 68.0,
+      "height": 68.0,
+      "asset": "CIRCLE.pdf"
+    },
+    "cross": {
+      "x": 626.0,
+      "y": 226.0,
+      "width": 68.0,
+      "height": 68.0,
+      "asset": "CROSS.pdf"
+    },
+    "select": {
+      "x": 284.0,
+      "y": 396.0,
+      "width": 92.0,
+      "height": 39.8,
+      "asset": "SELECT.pdf"
+    },
+    "start": {
+      "x": 392.0,
+      "y": 396.0,
+      "width": 92.0,
+      "height": 39.8,
+      "asset": "START.pdf"
+    }
+  },
+  "landscape": {
+    "mappingSize": {
+      "width": 1024,
+      "height": 768
+    },
+    "extendedEdges": {
+      "left": 20,
+      "top": 20,
+      "right": 20,
+      "bottom": 20
+    },
+    "l2": {
+      "x": 20.0,
+      "y": 226.0,
+      "width": 138.0,
+      "height": 72.0,
+      "asset": "L2_tall.pdf"
+    },
+    "l1": {
+      "x": 20.0,
+      "y": 308.0,
+      "width": 138.0,
+      "height": 72.0,
+      "asset": "L1_tall.pdf"
+    },
+    "r2": {
+      "x": 866.0,
+      "y": 226.0,
+      "width": 138.0,
+      "height": 72.0,
+      "asset": "R2_tall.pdf"
+    },
+    "r1": {
+      "x": 866.0,
+      "y": 308.0,
+      "width": 138.0,
+      "height": 72.0,
+      "asset": "R1_tall.pdf"
+    },
+    "menu": {
+      "x": 463.0,
+      "y": 22.0,
+      "width": 98.0,
+      "height": 42.4,
+      "asset": "MENU.pdf"
+    },
+    "dpad": {
+      "x": 20.0,
+      "y": 396.0,
+      "width": 200.0,
+      "height": 200.0,
+      "asset": "DPAD.pdf"
+    },
+    "leftStick": {
+      "x": 125.0,
+      "y": 600.0,
+      "width": 150.0,
+      "height": 150.0,
+      "asset": "stick_base.pdf",
+      "head": "stick_head.pdf"
+    },
+    "rightStick": {
+      "x": 749.0,
+      "y": 600.0,
+      "width": 150.0,
+      "height": 150.0,
+      "asset": "stick_base.pdf",
+      "head": "stick_head.pdf"
+    },
+    "l3": {
+      "x": 300.0,
+      "y": 702.0,
+      "width": 46.0,
+      "height": 46.0,
+      "asset": "L3.pdf"
+    },
+    "r3": {
+      "x": 678.0,
+      "y": 702.0,
+      "width": 46.0,
+      "height": 46.0,
+      "asset": "R3.pdf"
+    },
+    "triangle": {
+      "x": 864.0,
+      "y": 396.0,
+      "width": 80.0,
+      "height": 80.0,
+      "asset": "TRIANGLE.pdf"
+    },
+    "square": {
+      "x": 804.0,
+      "y": 456.0,
+      "width": 80.0,
+      "height": 80.0,
+      "asset": "SQUARE.pdf"
+    },
+    "circle": {
+      "x": 924.0,
+      "y": 456.0,
+      "width": 80.0,
+      "height": 80.0,
+      "asset": "CIRCLE.pdf"
+    },
+    "cross": {
+      "x": 864.0,
+      "y": 516.0,
+      "width": 80.0,
+      "height": 80.0,
+      "asset": "CROSS.pdf"
+    },
+    "select": {
+      "x": 396.0,
+      "y": 700.0,
+      "width": 102.0,
+      "height": 44.1,
+      "asset": "SELECT.pdf"
+    },
+    "start": {
+      "x": 526.0,
+      "y": 700.0,
+      "width": 102.0,
+      "height": 44.1,
+      "asset": "START.pdf"
+    }
+  },
+  "iphone_narrow": {
+    "portrait": {
+      "background": "background.pdf",
+      "mappingSize": {
+        "width": 320,
+        "height": 240
+      },
+      "extendedEdges": {
+        "left": 4,
+        "top": 4,
+        "right": 4,
+        "bottom": 4
+      },
+      "l2": {
+        "x": 4,
+        "y": 4,
+        "width": 64,
+        "height": 21,
+        "asset": "L2.pdf"
+      },
+      "l1": {
+        "x": 72,
+        "y": 4,
+        "width": 64,
+        "height": 21,
+        "asset": "L1.pdf"
+      },
+      "r1": {
+        "x": 184,
+        "y": 4,
+        "width": 64,
+        "height": 21,
+        "asset": "R1.pdf"
+      },
+      "r2": {
+        "x": 252,
+        "y": 4,
+        "width": 64,
+        "height": 21,
+        "asset": "R2.pdf"
+      },
+      "menu": {
+        "x": 138,
+        "y": 30,
+        "width": 44,
+        "height": 19,
+        "asset": "MENU.pdf"
+      },
+      "dpad": {
+        "x": 6,
+        "y": 40,
+        "width": 98,
+        "height": 98,
+        "asset": "DPAD.pdf",
+        "extendedEdges": {
+          "left": 6,
+          "top": 6,
+          "right": 6,
+          "bottom": 6
+        }
+      },
+      "leftStick": {
+        "x": 58,
+        "y": 156,
+        "width": 76,
+        "height": 76,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 6,
+          "top": 6,
+          "right": 6,
+          "bottom": 6
+        }
+      },
+      "rightStick": {
+        "x": 186,
+        "y": 156,
+        "width": 76,
+        "height": 76,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 6,
+          "top": 6,
+          "right": 6,
+          "bottom": 6
+        }
+      },
+      "l3": {
+        "x": 12,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "asset": "L3.pdf"
+      },
+      "r3": {
+        "x": 276,
+        "y": 184,
+        "width": 32,
+        "height": 32,
+        "asset": "R3.pdf"
+      },
+      "select": {
+        "x": 138,
+        "y": 170,
+        "width": 44,
+        "height": 19,
+        "asset": "SELECT.pdf"
+      },
+      "start": {
+        "x": 138,
+        "y": 198,
+        "width": 44,
+        "height": 19,
+        "asset": "START.pdf"
+      },
+      "triangle": {
+        "x": 243.0,
+        "y": 38.0,
+        "width": 40,
+        "height": 40,
+        "asset": "TRIANGLE.pdf",
+        "extendedEdges": {
+          "left": 10,
+          "top": 10,
+          "right": 10,
+          "bottom": 10
+        }
+      },
+      "square": {
+        "x": 212.0,
+        "y": 69.0,
+        "width": 40,
+        "height": 40,
+        "asset": "SQUARE.pdf",
+        "extendedEdges": {
+          "left": 10,
+          "top": 10,
+          "right": 10,
+          "bottom": 10
+        }
+      },
+      "circle": {
+        "x": 274.0,
+        "y": 69.0,
+        "width": 40,
+        "height": 40,
+        "asset": "CIRCLE.pdf",
+        "extendedEdges": {
+          "left": 10,
+          "top": 10,
+          "right": 10,
+          "bottom": 10
+        }
+      },
+      "cross": {
+        "x": 243.0,
+        "y": 100.0,
+        "width": 40,
+        "height": 40,
+        "asset": "CROSS.pdf",
+        "extendedEdges": {
+          "left": 10,
+          "top": 10,
+          "right": 10,
+          "bottom": 10
+        }
+      }
+    },
+    "landscape": {
+      "mappingSize": {
+        "width": 480,
+        "height": 320
+      },
+      "extendedEdges": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "l2": {
+        "x": 14,
+        "y": 4,
+        "width": 84,
+        "height": 44,
+        "asset": "L2_tall.pdf"
+      },
+      "l1": {
+        "x": 14,
+        "y": 52,
+        "width": 84,
+        "height": 44,
+        "asset": "L1_tall.pdf"
+      },
+      "r2": {
+        "x": 382,
+        "y": 4,
+        "width": 84,
+        "height": 44,
+        "asset": "R2_tall.pdf"
+      },
+      "r1": {
+        "x": 382,
+        "y": 52,
+        "width": 84,
+        "height": 44,
+        "asset": "R1_tall.pdf"
+      },
+      "menu": {
+        "x": 209,
+        "y": 14,
+        "width": 62,
+        "height": 26.8,
+        "asset": "MENU.pdf"
+      },
+      "dpad": {
+        "x": 10,
+        "y": 112,
+        "width": 116,
+        "height": 116,
+        "asset": "DPAD.pdf",
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "right": 8,
+          "bottom": 8
+        }
+      },
+      "leftStick": {
+        "x": 112,
+        "y": 226,
+        "width": 90,
+        "height": 90,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "right": 8,
+          "bottom": 8
+        }
+      },
+      "rightStick": {
+        "x": 278,
+        "y": 226,
+        "width": 90,
+        "height": 90,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "right": 8,
+          "bottom": 8
+        }
+      },
+      "l3": {
+        "x": 56,
+        "y": 272,
+        "width": 38,
+        "height": 38,
+        "asset": "L3.pdf"
+      },
+      "r3": {
+        "x": 386,
+        "y": 272,
+        "width": 38,
+        "height": 38,
+        "asset": "R3.pdf"
+      },
+      "select": {
+        "x": 130,
+        "y": 14,
+        "width": 62,
+        "height": 26.8,
+        "asset": "SELECT.pdf"
+      },
+      "start": {
+        "x": 288,
+        "y": 14,
+        "width": 62,
+        "height": 26.8,
+        "asset": "START.pdf"
+      },
+      "triangle": {
+        "x": 382.0,
+        "y": 113.0,
+        "width": 50,
+        "height": 50,
+        "asset": "TRIANGLE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "square": {
+        "x": 344.0,
+        "y": 151.0,
+        "width": 50,
+        "height": 50,
+        "asset": "SQUARE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "circle": {
+        "x": 420.0,
+        "y": 151.0,
+        "width": 50,
+        "height": 50,
+        "asset": "CIRCLE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "cross": {
+        "x": 382.0,
+        "y": 189.0,
+        "width": 50,
+        "height": 50,
+        "asset": "CROSS.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      }
+    }
+  },
+  "iphone": {
+    "portrait": {
+      "background": "background.pdf",
+      "mappingSize": {
+        "width": 375,
+        "height": 384
+      },
+      "extendedEdges": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "l2": {
+        "x": 0,
+        "y": 4,
+        "width": 96,
+        "height": 31.4,
+        "asset": "L2.pdf"
+      },
+      "l1": {
+        "x": 0,
+        "y": 42,
+        "width": 96,
+        "height": 31.4,
+        "asset": "L1.pdf"
+      },
+      "r2": {
+        "x": 279,
+        "y": 4,
+        "width": 96,
+        "height": 31.4,
+        "asset": "R2.pdf"
+      },
+      "r1": {
+        "x": 279,
+        "y": 42,
+        "width": 96,
+        "height": 31.4,
+        "asset": "R1.pdf"
+      },
+      "menu": {
+        "x": 156,
+        "y": 37,
+        "width": 62,
+        "height": 26.8,
+        "asset": "MENU.pdf"
+      },
+      "dpad": {
+        "x": 6,
+        "y": 90,
+        "width": 132,
+        "height": 132,
+        "asset": "DPAD.pdf",
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "right": 8,
+          "bottom": 8
+        }
+      },
+      "leftStick": {
+        "x": 62,
+        "y": 234,
+        "width": 100,
+        "height": 100,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "right": 8,
+          "bottom": 8
+        }
+      },
+      "rightStick": {
+        "x": 213,
+        "y": 234,
+        "width": 100,
+        "height": 100,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 8,
+          "top": 8,
+          "right": 8,
+          "bottom": 8
+        }
+      },
+      "l3": {
+        "x": 12,
+        "y": 292,
+        "width": 40,
+        "height": 40,
+        "asset": "L3.pdf"
+      },
+      "r3": {
+        "x": 323,
+        "y": 292,
+        "width": 40,
+        "height": 40,
+        "asset": "R3.pdf"
+      },
+      "select": {
+        "x": 130,
+        "y": 350,
+        "width": 56,
+        "height": 24.2,
+        "asset": "SELECT.pdf"
+      },
+      "start": {
+        "x": 190,
+        "y": 350,
+        "width": 56,
+        "height": 24.2,
+        "asset": "START.pdf"
+      },
+      "triangle": {
+        "x": 278.0,
+        "y": 89.0,
+        "width": 52,
+        "height": 52,
+        "asset": "TRIANGLE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "square": {
+        "x": 237.0,
+        "y": 130.0,
+        "width": 52,
+        "height": 52,
+        "asset": "SQUARE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "circle": {
+        "x": 319.0,
+        "y": 130.0,
+        "width": 52,
+        "height": 52,
+        "asset": "CIRCLE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "cross": {
+        "x": 278.0,
+        "y": 171.0,
+        "width": 52,
+        "height": 52,
+        "asset": "CROSS.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      }
+    },
+    "landscape": {
+      "mappingSize": {
+        "width": 667,
+        "height": 362
+      },
+      "extendedEdges": {
+        "left": 8,
+        "top": 8,
+        "right": 8,
+        "bottom": 8
+      },
+      "l2": {
+        "x": 4,
+        "y": 2,
+        "width": 100,
+        "height": 52,
+        "asset": "L2_tall.pdf"
+      },
+      "l1": {
+        "x": 4,
+        "y": 60,
+        "width": 100,
+        "height": 52,
+        "asset": "L1_tall.pdf"
+      },
+      "r2": {
+        "x": 563,
+        "y": 2,
+        "width": 100,
+        "height": 52,
+        "asset": "R2_tall.pdf"
+      },
+      "r1": {
+        "x": 563,
+        "y": 60,
+        "width": 100,
+        "height": 52,
+        "asset": "R1_tall.pdf"
+      },
+      "menu": {
+        "x": 302,
+        "y": 2,
+        "width": 62,
+        "height": 26.8,
+        "asset": "MENU.pdf"
+      },
+      "dpad": {
+        "x": 8,
+        "y": 130,
+        "width": 128,
+        "height": 128,
+        "asset": "DPAD.pdf",
+        "extendedEdges": {
+          "left": 10,
+          "top": 10,
+          "right": 10,
+          "bottom": 10
+        }
+      },
+      "leftStick": {
+        "x": 126,
+        "y": 252,
+        "width": 104,
+        "height": 104,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 10,
+          "top": 10,
+          "right": 10,
+          "bottom": 10
+        }
+      },
+      "rightStick": {
+        "x": 437,
+        "y": 252,
+        "width": 104,
+        "height": 104,
+        "asset": "stick_base.pdf",
+        "head": "stick_head.pdf",
+        "extendedEdges": {
+          "left": 10,
+          "top": 10,
+          "right": 10,
+          "bottom": 10
+        }
+      },
+      "l3": {
+        "x": 62,
+        "y": 310,
+        "width": 42,
+        "height": 42,
+        "asset": "L3.pdf"
+      },
+      "r3": {
+        "x": 563,
+        "y": 310,
+        "width": 42,
+        "height": 42,
+        "asset": "R3.pdf"
+      },
+      "select": {
+        "x": 261,
+        "y": 332,
+        "width": 62,
+        "height": 26.8,
+        "asset": "SELECT.pdf"
+      },
+      "start": {
+        "x": 344,
+        "y": 332,
+        "width": 62,
+        "height": 26.8,
+        "asset": "START.pdf"
+      },
+      "triangle": {
+        "x": 563.0,
+        "y": 127.0,
+        "width": 54,
+        "height": 54,
+        "asset": "TRIANGLE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "square": {
+        "x": 521.0,
+        "y": 169.0,
+        "width": 54,
+        "height": 54,
+        "asset": "SQUARE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "circle": {
+        "x": 605.0,
+        "y": 169.0,
+        "width": 54,
+        "height": 54,
+        "asset": "CIRCLE.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      },
+      "cross": {
+        "x": 563.0,
+        "y": 211.0,
+        "width": 54,
+        "height": 54,
+        "asset": "CROSS.pdf",
+        "extendedEdges": {
+          "left": 12,
+          "top": 12,
+          "right": 12,
+          "bottom": 12
+        }
+      }
+    }
+  }
+}

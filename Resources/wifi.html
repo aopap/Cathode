@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cathode Wi-Fi Transfer</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#111;--dim:#6b6b70;--line:#e3e3e8;--blue:#007aff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--card:#222;--text:#f2f2f2;--dim:#9a9aa0;--line:#383838}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px}
+#drop{border:2px dashed var(--blue);text-align:center;padding:40px 16px;cursor:pointer}
+#drop.over{background:rgba(0,122,255,.12)}
+table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child td{border-top:0}.dim,small{color:var(--dim)}
+.row{border-top:1px solid var(--line);padding:10px 0}.row:first-child{border-top:0}
+.name{font-weight:600;word-break:break-all}
+progress{width:100%;height:6px}
+button{font:inherit;border:0;border-radius:8px;padding:5px 14px;margin:6px 8px 0 0;background:var(--blue);color:#fff;cursor:pointer}
+input{font:inherit;padding:4px 8px;margin:6px 8px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+button.alt{background:var(--line);color:var(--text)}
+.bad{color:#ff3b30}.good{color:#34a853}
+</style></head><body><main>
+<h2>Cathode Wi-Fi Transfer</h2>
+<div class="card" id="drop"><b>Drop files here</b><br><span class="dim">or click to choose. Several at once is fine.</span><input type="file" id="pick" multiple hidden></div>
+<div class="card" id="list" hidden></div>
+<div class="card"><b>Supported files</b>
+<table>
+<tr><td>.chd .cue .bin .iso .img .pbp .m3u</td><td>Games folder</td></tr>
+<tr><td>.sbi</td><td>Games folder <small>(same name as its game)</small></td></tr>
+<tr><td>.jpg .jpeg .png</td><td>Covers <small>(same name as its game or serial)</small></td></tr>
+<tr><td>.bin, 512 KB, named scph…, psx…, ps-…, openbios…</td><td>BIOS</td></tr>
+<tr><td>.mcr</td><td>Memory cards <small>(exit the game first)</small></td></tr>
+<tr><td>.zip .7z</td><td>Unpacked, each file sorted as above. An archive with info.json is installed as a skin.</td></tr>
+</table>
+<p><small>Keep Cathode open on the iPad while files are being sent.</small></p></div>
+</main><script>
+var queue=[],busy=false,drop=document.getElementById('drop'),pick=document.getElementById('pick'),list=document.getElementById('list');
+drop.onclick=function(){pick.click()};
+pick.onchange=function(){add(pick.files);pick.value=''};
+['dragenter','dragover','dragleave','drop'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();drop.className='card'+(n==='dragenter'||n==='dragover'?' over':'')})});
+document.addEventListener('drop',function(e){add(e.dataTransfer.files)});
+function el(tag,cls,text,parent){var x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;if(parent)parent.appendChild(x);return x}
+function add(files){for(var i=0;i<files.length;i++){var row=el('div','row','',list);el('div','name',files[i].name,row);var st=el('div','dim','Waiting…',row);var bar=el('progress','','',row);bar.max=1;bar.value=0;queue.push({f:files[i],name:files[i].name,row:row,st:st,bar:bar});list.hidden=false}next()}
+function next(){if(busy||!queue.length)return;busy=true;send(queue.shift())}
+function done(it,text,cls){it.st.textContent=text;it.st.className=cls;it.bar.remove();busy=false;next()}
+function request(method,url,body,progress,ok,fail){var x=new XMLHttpRequest();x.open(method,url);if(progress)x.upload.onprogress=progress;x.onload=function(){try{ok(JSON.parse(x.responseText))}catch(e){fail()}};x.onerror=fail;x.send(body)}
+function btn(box,cls,text,go){var b=el('button',cls,text,box);b.onclick=function(){box.remove();go()};return b}
+function ask(it,text){it.st.textContent=text;it.st.className='bad';return el('div','','',it.row)}
+function lost(it){return function(){done(it,'Connection lost. Is Cathode still open?','bad')}}
+function send(it){
+  request('GET','/check?name='+encodeURIComponent(it.name)+'&size='+it.f.size,null,null,function(r){
+    if(r.error)return done(it,r.error,'bad');
+    if(!r.exists)return upload(it,'ask',r.folder);
+    var box=ask(it,'Already on the iPad ('+r.folder+').');
+    btn(box,'','Replace',function(){upload(it,'replace',r.folder)});
+    var field=el('input','','',box);field.value=r.suggestion;field.size=Math.min(48,r.suggestion.length+4);
+    btn(box,'','Save with this name',function(){it.name=field.value;send(it)});
+    btn(box,'alt','Skip',function(){done(it,'Skipped','dim')});
+    if(/\.(cue|bin)$/i.test(it.name))el('small','','A .cue lists its .bin by name: renaming one of them breaks the pair. Sending both in a .zip keeps them linked.',el('div','','',box));
+  },lost(it));
+}
+function upload(it,mode,folder){
+  it.st.className='dim';it.st.textContent='Sending to '+folder+'…';
+  request('PUT','/upload?name='+encodeURIComponent(it.name)+'&mode='+mode,it.f,function(e){
+    it.bar.value=e.loaded/e.total;
+    if(e.loaded===e.total){it.bar.removeAttribute('value');it.st.textContent=/\.(zip|7z)$/i.test(it.name)?'Unpacking on the iPad…':'Saving…'}
+  },function(r){result(it,r)},lost(it));
+}
+function result(it,r){
+  if(r.conflicts){
+    var finish=function(m){it.st.textContent='Unpacking on the iPad…';it.st.className='dim';request('PUT','/finish?token='+r.token+'&mode='+m,null,null,function(x){result(it,x)},lost(it))};
+    var box=ask(it,'Already on the iPad: '+r.conflicts.join(', '));
+    btn(box,'','Replace',function(){finish('replace')});
+    btn(box,'','Keep both (add a number)',function(){finish('rename')});
+    btn(box,'alt','Skip',function(){finish('skip')});
+    return;
+  }
+  (r.notes||[]).concat(r.skipped||[]).forEach(function(t){el('div','dim',t,it.row)});
+  if(r.error)return done(it,r.error,'bad');
+  var n=(r.saved||[]).length;
+  done(it,n?(r.folder?'Saved to '+r.folder:'Saved: '+r.saved.join(', ')):'Nothing was changed',n?'good':'dim');
+}
+</script></body></html>

@@ -1,0 +1,12 @@
+diff --git a/include/config.h b/include/config.h
+index 1471edf..07f605a 100644
+--- a/include/config.h
++++ b/include/config.h
+@@ -1,6 +1,7 @@
+ #ifndef __CONFIG_H__
+ #define __CONFIG_H__
+ 
++#include <sys/param.h>
+ #ifndef MAXPATHLEN
+ #define MAXPATHLEN 256
+ #endif
