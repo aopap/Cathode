@@ -306,7 +306,7 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
 @end
 
 #define CxDesignW 1024.0
-#define CxDesignH 610.0
+#define CxDesignH 700.0
 
 @implementation CxKeyboardSetupViewController {
     UIView *_container;
@@ -363,10 +363,14 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
 
 - (UIView *)box:(NSString *)title frame:(CGRect)f small:(BOOL)small {
     UIView *v = [[UIView alloc] initWithFrame:f];
-    v.layer.borderWidth = 1; v.layer.cornerRadius = 4;
-    v.layer.borderColor = (CxIsLight() ? [UIColor colorWithWhite:0.7 alpha:1] : [UIColor colorWithWhite:0.32 alpha:1]).CGColor;
+    // the border is its own subview under the title: a border on v.layer is drawn over its subviews
+    UIView *edge = [[UIView alloc] initWithFrame:v.bounds];
+    edge.userInteractionEnabled = NO;
+    edge.layer.borderWidth = 1; edge.layer.cornerRadius = 4;
+    edge.layer.borderColor = (CxIsLight() ? [UIColor colorWithWhite:0.7 alpha:1] : [UIColor colorWithWhite:0.32 alpha:1]).CGColor;
+    [v addSubview:edge];
     UILabel *l = [UILabel new];
-    l.text = [NSString stringWithFormat:@" %@ ", title]; l.font = [UIFont systemFontOfSize:small ? 12 : 13];
+    l.text = [NSString stringWithFormat:@" %@ ", title]; l.font = [UIFont systemFontOfSize:small ? 13 : 15];
     l.textColor = CxTextColor(); l.backgroundColor = CxBackColor(); [l sizeToFit];
     l.center = CGPointMake(f.size.width / 2, 0);
     [v addSubview:l];
@@ -377,7 +381,7 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
     b.frame = f; b.backgroundColor = CxCellColor(); b.layer.cornerRadius = 3; b.layer.borderWidth = 1;
     b.layer.borderColor = (CxIsLight() ? [UIColor colorWithWhite:0.75 alpha:1] : [UIColor colorWithWhite:0.3 alpha:1]).CGColor;
     [b setTitle:t forState:UIControlStateNormal]; [b setTitleColor:CxTextColor() forState:UIControlStateNormal];
-    b.titleLabel.font = [UIFont systemFontOfSize:15]; b.titleLabel.adjustsFontSizeToFitWidth = YES; b.titleLabel.minimumScaleFactor = 0.6;
+    b.titleLabel.font = [UIFont systemFontOfSize:17]; b.titleLabel.adjustsFontSizeToFitWidth = YES; b.titleLabel.minimumScaleFactor = 0.6;
     return b;
 }
 
@@ -389,49 +393,49 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
     _keyButtons = [NSMutableDictionary dictionary];
 
     // header: Player | Input Device | Profile
-    UIView *b1 = [self box:@"Player" frame:CGRectMake(5, 16, 170, 52) small:NO];
-    _playerBtn = [self flatButton:@"" frame:CGRectMake(8, 16, 154, 30)];
+    UIView *b1 = [self box:@"Player" frame:CGRectMake(5, 16, 170, 60) small:NO];
+    _playerBtn = [self flatButton:@"" frame:CGRectMake(8, 14, 154, 38)];
     [_playerBtn addTarget:self action:@selector(pickPlayer:) forControlEvents:UIControlEventTouchUpInside];
     [b1 addSubview:_playerBtn]; [_container addSubview:b1];
-    UIView *b2 = [self box:@"Input Device" frame:CGRectMake(180, 16, 275, 52) small:NO];
-    _deviceBtn = [self flatButton:@"" frame:CGRectMake(8, 16, 259, 30)];
+    UIView *b2 = [self box:@"Input Device" frame:CGRectMake(180, 16, 275, 60) small:NO];
+    _deviceBtn = [self flatButton:@"" frame:CGRectMake(8, 14, 259, 38)];
     [_deviceBtn addTarget:self action:@selector(pickDevice:) forControlEvents:UIControlEventTouchUpInside];
     [b2 addSubview:_deviceBtn]; [_container addSubview:b2];
-    UIView *b3 = [self box:@"Profile" frame:CGRectMake(460, 16, 555, 52) small:NO];
-    _profileBtn = [self flatButton:@"" frame:CGRectMake(10, 16, 270, 30)];
+    UIView *b3 = [self box:@"Profile" frame:CGRectMake(460, 16, 559, 60) small:NO];
+    _profileBtn = [self flatButton:@"" frame:CGRectMake(8, 14, 265, 38)];
     [_profileBtn addTarget:self action:@selector(pickProfile:) forControlEvents:UIControlEventTouchUpInside];
     [b3 addSubview:_profileBtn];
     NSArray *acts = @[ @[@"Save", @"saveProfile"], @[@"New", @"createProfile"], @[@"Delete", @"deleteProfile"] ];
-    CGFloat ax = 286;
+    CGFloat ax = 279;
     for (NSArray *a in acts) {
-        UIButton *b = [self flatButton:a[0] frame:CGRectMake(ax, 16, 84, 30)];
+        UIButton *b = [self flatButton:a[0] frame:CGRectMake(ax, 14, 88, 38)];
         [b addTarget:self action:NSSelectorFromString(a[1]) forControlEvents:UIControlEventTouchUpInside];
-        [b3 addSubview:b]; ax += 88;
+        [b3 addSubview:b]; ax += 92;
     }
     [_container addSubview:b3];
 
     // groups
-    NSArray *groups = @[ @[@"D-Pad", @5, @77, @203, @195], @[@"Left Stick", @5, @297, @203, @263],
-                         @[@"Face Buttons", @812, @77, @203, @195], @[@"Right Stick", @812, @297, @203, @263] ];
+    NSArray *groups = @[ @[@"D-Pad", @4, @94, @213, @250], @[@"Left Stick", @4, @362, @213, @290],
+                         @[@"Face Buttons", @807, @94, @213, @250], @[@"Right Stick", @807, @362, @213, @290] ];
     for (NSArray *g in groups)
         [_container addSubview:[self box:g[0] frame:CGRectMake([g[1] floatValue], [g[2] floatValue], [g[3] floatValue], [g[4] floatValue]) small:NO]];
 
     // key fields: action, x, y
-    CGFloat lx = 0, rx = 807;   // left / right column offsets for the 4-way clusters
+    CGFloat lx = 0, rx = 803;   // left / right column offsets for the 4-way clusters
     NSArray *fields = @[
-        @[@"up", @(lx + 60), @97], @[@"left", @(lx + 11), @154], @[@"right", @(lx + 108), @154], @[@"down", @(lx + 60), @212],
-        @[@"lsUp", @(lx + 60), @317], @[@"lsLeft", @(lx + 11), @374], @[@"lsRight", @(lx + 108), @374], @[@"lsDown", @(lx + 60), @432],
-        @[@"triangle", @(rx + 60), @97], @[@"square", @(rx + 11), @154], @[@"circle", @(rx + 108), @154], @[@"cross", @(rx + 60), @212],
-        @[@"rsUp", @(rx + 60), @317], @[@"rsLeft", @(rx + 11), @374], @[@"rsRight", @(rx + 108), @374], @[@"rsDown", @(rx + 60), @432],
-        @[@"l3", @(lx + 60), @504], @[@"r3", @(rx + 60), @504],
-        @[@"l2", @217, @77], @[@"l1", @217, @135], @[@"select", @415, @77], @[@"start", @512, @77],
-        @[@"r2", @711, @77], @[@"r1", @711, @135] ];
+        @[@"up", @(lx + 59), @112], @[@"left", @(lx + 7), @180], @[@"right", @(lx + 112), @180], @[@"down", @(lx + 59), @248],
+        @[@"lsUp", @(lx + 59), @380], @[@"lsLeft", @(lx + 7), @448], @[@"lsRight", @(lx + 112), @448], @[@"lsDown", @(lx + 59), @516],
+        @[@"triangle", @(rx + 59), @112], @[@"square", @(rx + 7), @180], @[@"circle", @(rx + 112), @180], @[@"cross", @(rx + 59), @248],
+        @[@"rsUp", @(rx + 59), @380], @[@"rsLeft", @(rx + 7), @448], @[@"rsRight", @(rx + 112), @448], @[@"rsDown", @(rx + 59), @516],
+        @[@"l3", @(lx + 59), @586], @[@"r3", @(rx + 59), @586],
+        @[@"l2", @226, @94], @[@"l1", @226, @162], @[@"select", @404, @94], @[@"start", @516, @94],
+        @[@"r2", @694, @94], @[@"r1", @694, @162] ];
     for (NSArray *f in fields) {
         NSString *aid = f[0];
         BOOL tall = ![@[@"l3", @"r3", @"l2", @"l1", @"r2", @"r1", @"select", @"start"] containsObject:aid];
-        CGRect fr = CGRectMake([f[1] floatValue], [f[2] floatValue], 92, tall ? 51 : 46);
+        CGRect fr = CGRectMake([f[1] floatValue], [f[2] floatValue], 102, tall ? 60 : 56);
         UIView *box = [self box:[CxKeyboard titleForAction:aid] frame:fr small:YES];
-        UIButton *b = [self flatButton:@"" frame:CGRectMake(6, 14, 80, fr.size.height - 20)];
+        UIButton *b = [self flatButton:@"" frame:CGRectMake(5, 14, 92, fr.size.height - 20)];
         b.accessibilityIdentifier = aid;
         [b addTarget:self action:@selector(keyTapped:) forControlEvents:UIControlEventTouchUpInside];
         [box addSubview:b]; [_container addSubview:box];
@@ -440,13 +444,13 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
     NSString *imgPath = [[NSBundle mainBundle] pathForResource:@"controller" ofType:@"png"];   // Resources/controller.png
     UIImage *pic = imgPath ? [UIImage imageWithContentsOfFile:imgPath] : nil;
     if (pic) {   // the full controller picture in the middle, as in briefs/controller_setup.jpg
-        UIImageView *dg = [[UIImageView alloc] initWithFrame:CGRectMake(268, 240, 487, 318)];
+        UIImageView *dg = [[UIImageView alloc] initWithFrame:CGRectMake(224, 250, 576, 384)];
         dg.image = pic; dg.contentMode = UIViewContentModeScaleAspectFit; dg.userInteractionEnabled = NO;
         [_container addSubview:dg];
     } else {
-        [_container addSubview:[[CxPadDiagramView alloc] initWithFrame:CGRectMake(270, 240, 485, 320)]];   // fallback drawing
+        [_container addSubview:[[CxPadDiagramView alloc] initWithFrame:CGRectMake(224, 250, 576, 384)]];   // fallback drawing
     }
-    _status = [[UILabel alloc] initWithFrame:CGRectMake(20, 566, 984, 36)];
+    _status = [[UILabel alloc] initWithFrame:CGRectMake(20, 658, 984, 38)];
     _status.numberOfLines = 2; _status.textAlignment = NSTextAlignmentCenter; _status.font = [UIFont systemFontOfSize:13];
     _status.textColor = CxUISecondaryText();
     [_container addSubview:_status];
