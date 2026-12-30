@@ -172,6 +172,7 @@ static NSString *OptionValue(NSString *key) {
         NSArray<NSString *> *vals = gOptValues[key];
         if (!vals.count) return nil;
         NSString *want = ForcedValue(key) ?: gOptSaved[key];
+        if (want.length && [key rangeOfString:@"screen_centering_"].location != NSNotFound) return want;
         NSUInteger i = want ? [vals indexOfObject:want] : NSNotFound;
         return vals[i == NSNotFound ? 0 : i];
     }
@@ -950,22 +951,15 @@ static NSString *gRunningKey;
 
 void CxCropInsets(float *t, float *b, float *l, float *r) {
     *t = *b = *l = *r = 0;
-    NSInteger mode = (NSInteger)CxDouble(@"cx.cropMode");               // 0 off, 1 detect, 2 manual
-    if (mode == 1) {
-        NSArray *a = CxObject(@"cx.cropDetected");
-        if ([a isKindOfClass:[NSArray class]] && a.count == 4) { *t = [a[0] floatValue]; *b = [a[1] floatValue]; *l = [a[2] floatValue]; *r = [a[3] floatValue]; }
-    } else if (mode == 2) {                                             // manual values are pixels of a 320 x 240 picture
-        *t = (float)CxDouble(@"cx.cropT") / 240; *b = (float)CxDouble(@"cx.cropB") / 240;
-        *l = (float)CxDouble(@"cx.cropL") / 320; *r = (float)CxDouble(@"cx.cropR") / 320;
-    }
+    if ((NSInteger)CxDouble(@"cx.cropMode") != 2) return;               // 0 off, 2 manual (pixels of a 320 x 240 picture)
+    *t = (float)CxDouble(@"cx.cropT") / 240; *b = (float)CxDouble(@"cx.cropB") / 240;
+    *l = (float)CxDouble(@"cx.cropL") / 320; *r = (float)CxDouble(@"cx.cropR") / 320;
 }
 
 float CxViewAspect(float coreAspect, CGSize box) {
     NSInteger mode = (NSInteger)CxDouble(@"cx.aspect");                 // 0 4:3, 1 16:9, 2 stretch to fit
     if (mode == 2 && box.height > 0) return (float)(box.width / box.height);
-    float a = mode == 1 ? 16.0f / 9.0f : coreAspect, t, b, l, r;
-    CxCropInsets(&t, &b, &l, &r);
-    return a * (1 - l - r) / (1 - t - b);                               // cropping keeps the pixel shape
+    return mode == 1 ? 16.0f / 9.0f : coreAspect;      // a cropped picture stretches to fill the same shape
 }
 
 // A line is border when at least 99% of it is (nearly) black.
@@ -989,6 +983,8 @@ BOOL CxDetectCrop(void) {
     BOOL blank = (t == maxY && b == maxY && l == maxX && r == maxX);    // a black screen says nothing
     CxEngineUnlockFrame(NO);
     if (blank) return NO;
-    CxSet(@"cx.cropDetected", @[ @((float)t / h), @((float)b / h), @((float)l / w), @((float)r / w) ]);
+    CxSet(@"cx.cropT", @((int)lroundf(t * 240.0f / h))); CxSet(@"cx.cropB", @((int)lroundf(b * 240.0f / h)));
+    CxSet(@"cx.cropL", @((int)lroundf(l * 320.0f / w))); CxSet(@"cx.cropR", @((int)lroundf(r * 320.0f / w)));
+    CxSet(@"cx.cropMode", @2);
     return YES;
 }

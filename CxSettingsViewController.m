@@ -1455,23 +1455,29 @@ static NSArray *CxScreenSections(CxSettingsViewController *p) {
                 @"Where the picture is placed on the emulated screen.");
     BOOL manual = [cen[@"value"] isEqualToString:@"manual"];
     NSMutableArray *pos = [NSMutableArray array];
-    for (NSArray *a in @[ @[@"screen_centering_x", @"X"], @[@"screen_centering_y", @"Y"], @[@"screen_centering_h_adj", @"Height"] ]) {
+    for (NSArray *a in @[ @[@"screen_centering_x", @"X", @(-16), @16], @[@"screen_centering_y", @"Y", @(-16), @16], @[@"screen_centering_h_adj", @"Height", @0, @64] ]) {
         NSDictionary *o = CxOptionEnding(a[0]);
-        if ([o[@"values"] count] > 1) [pos addObject:CxOptionSlider(a[1], o, manual)];
+        if (!o) continue;
+        NSString *key = o[@"key"];
+        int lo = [a[2] intValue], hi = [a[3] intValue], sign = [a[0] hasSuffix:@"h_adj"] ? -1 : 1;
+        int cur = MAX(lo, MIN(hi, [o[@"value"] intValue] * sign));
+        CxSettingsRow *r = RSlider(a[1], cur, lo, hi, 1, ^NSString *(float v) { return [NSString stringWithFormat:@"%d", (int)lroundf(v) * sign]; },
+            ^(CxSettingsViewController *pp, float v) { [[CxEngine shared] setOption:[NSString stringWithFormat:@"%d", (int)lroundf(v) * sign] forKey:key]; });
+        r.enabled = manual;
+        [pos addObject:r];
     }
     if (pos.count) [secs addObject:Sec(nil, @"Position and height used when Screen Centering is Manual.", pos)];
 
-    NSInteger crop = (NSInteger)CxDouble(@"cx.cropMode");
+    NSInteger crop = (NSInteger)CxDouble(@"cx.cropMode") == 2 ? 2 : 0;
     CxSettingsRow *cr = RSegs(@"Overscan Crop", @[@"Off", @"Detect", @"Manual"], crop, YES, ^(CxSettingsViewController *pp, NSInteger i) {
         if (i == 1 && !CxDetectCrop()) { CxUIAlert(pp, @"Overscan Crop", @"The borders could not be measured. Try again on a scene that is not dark."); [pp rebuild]; return; }
-        CxSet(@"cx.cropMode", @(i)); [pp rebuild];
+        if (i != 1) CxSet(@"cx.cropMode", @(i));          // Detect has already switched to Manual
+        [pp rebuild];
     });
     cr.lockedSegment = [[CxEngine shared] isRunning] ? 0 : 2;                  // Detect needs a paused picture to look at
-    NSString *foot = @"Cuts black borders off the picture, for every game. Detect measures the paused game; tap it again to measure again.";
-    float t0, b0, l0, r0; CxCropInsets(&t0, &b0, &l0, &r0);
-    if (crop == 1) foot = [foot stringByAppendingFormat:@"\n\nDetected: top %.1f%%, bottom %.1f%%, left %.1f%%, right %.1f%%.", t0 * 100, b0 * 100, l0 * 100, r0 * 100];
+    NSString *foot = @"Cuts black borders off the picture, for every game. Detect measures the paused game and sets the sliders in Manual, where you can adjust them.";
     NSMutableArray *cropRows = [NSMutableArray arrayWithObject:cr];
-    for (NSArray *a in @[ @[@"Top", @"cx.cropT", @32], @[@"Bottom", @"cx.cropB", @32], @[@"Left", @"cx.cropL", @48], @[@"Right", @"cx.cropR", @48] ]) {
+    for (NSArray *a in @[ @[@"Top", @"cx.cropT", @36], @[@"Bottom", @"cx.cropB", @36], @[@"Left", @"cx.cropL", @48], @[@"Right", @"cx.cropR", @48] ]) {
         CxSettingsRow *r = CxPrefSlider(a[0], a[1], 0, [a[2] floatValue], 1, 0, @" px");
         r.enabled = (crop == 2);
         [cropRows addObject:r];
