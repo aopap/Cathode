@@ -1,4 +1,5 @@
 // CxLibraryViewController.m - Worker 1
+#import "CxGameSettings.h"
 #import "CxPlayerViewController.h"
 #import "CxControlsView.h"
 #import "CxLibraryViewController.h"
@@ -866,7 +867,12 @@ static NSString *const kCell = @"cell", *const kGrid = @"grid", *const kCard = @
         [tv setEditing:NO animated:YES]; CxPresentCoversForGame(ws, it.game);
     }];
     cv.backgroundColor = [UIColor colorWithRed:0.30 green:0.62 blue:0.35 alpha:1];
-    return @[del, cv, ren];
+    NSString *title = CxGameSettingsExist(it.game.key) ? @"Edit Game Settings" : @"Create Game Settings";
+    UITableViewRowAction *gs = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleNormal title:title handler:^(UITableViewRowAction *a, NSIndexPath *p) {
+        [tv setEditing:NO animated:YES]; CxPresentGameSettings(ws, it.game);
+    }];
+    gs.backgroundColor = [UIColor colorWithWhite:0.45 alpha:1];
+    return @[del, gs, cv, ren];
 }
 
 #pragma mark Grid
@@ -957,6 +963,8 @@ static NSString *const kCell = @"cell", *const kGrid = @"grid", *const kCard = @
     [sheet addAction:[UIAlertAction actionWithTitle:@"Rename" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [ws promptRename:it]; }]];
     if (!it.isFolder) {
         [sheet addAction:[UIAlertAction actionWithTitle:@"Choose Cover" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { CxPresentCoversForGame(ws, it.game); }]];
+        NSString *gs = CxGameSettingsExist(it.game.key) ? @"Edit Game Settings" : @"Create Game Settings";
+        [sheet addAction:[UIAlertAction actionWithTitle:gs style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { CxPresentGameSettings(ws, it.game); }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:@"Delete" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) { [ws confirmDelete:it]; }]];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];

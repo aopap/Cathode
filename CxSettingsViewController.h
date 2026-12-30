@@ -13,6 +13,9 @@
 @property (nonatomic, copy) void (^cheatsChanged)(void);   // the running game has to take the list again
 @end
 
+// The per-game settings window of `game` (library context menu). Creates the game's settings if it has none.
+FOUNDATION_EXPORT void CxPresentGameSettings(UIViewController *host, CxGame *game);
+
 // The Screen page: aspect ratio, overscan and centering over a live picture.
 FOUNDATION_EXPORT void CxPresentScreenPage(UIViewController *host);
 
