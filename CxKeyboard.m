@@ -331,6 +331,9 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
 - (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; [self cancelCapture]; [self commit]; }
 - (void)themeChanged:(NSNotification *)n {
     if (!self.isViewLoaded) return;
+    // CxSet posts this before the caller can reload: after a device change _working would still hold the other
+    // device's values (key codes are numbers, controller elements are strings) and drawing them crashes
+    if (!_dirty) [self loadProfileForPlayer];
     CxUIPrepareController(self);
     [self buildUI];
 }
@@ -524,10 +527,10 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
     }];
 }
 - (void)pickDevice:(UIButton *)b {
-    NSArray *ids = @[@"touch", @"controller", @"keyboard", @"none"];
+    NSArray *ids = @[@"controller", @"keyboard"];
     NSInteger cur = (NSInteger)[ids indexOfObject:CxPlayerSource(self.player)];
     __weak CxKeyboardSetupViewController *ws = self;
-    [self sheet:@"Input Device" from:b options:@[@"Touch", @"Controller (MFi)", @"Keyboard", @"None"] checked:cur pick:^(NSInteger i) {
+    [self sheet:@"Input Device" from:b options:@[@"Controller (MFi)", @"Keyboard"] checked:cur pick:^(NSInteger i) {
         CxKeyboardSetupViewController *me = ws; if (!me) return;
         [me cancelCapture]; [me commit];
         CxSet(CxPrefPlayerSource(me.player), ids[i]);
