@@ -2,6 +2,7 @@
 #import "Cathode.h"
 #import "CxCards.h"
 #import "CxControlsView.h"
+#import "CxNav.h"
 
 // A PS1 folder copied in from an older build is merged into Documents. Nothing is overwritten.
 static void CxMergeFolder(NSString *from, NSString *to) {
@@ -37,6 +38,7 @@ static void CxMergeFolder(NSString *from, NSString *to) {
     self.window.backgroundColor = [UIColor blackColor];
     self.window.rootViewController = nav;
     [self.window makeKeyAndVisible];
+    CxNavStart();
     return YES;
 }
 @end

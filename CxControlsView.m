@@ -1,4 +1,5 @@
 #import "CxControlsView.h"
+#import "CxNav.h"
 #import <GameController/GameController.h>
 #import "CxKeyboard.h"
 
@@ -320,9 +321,12 @@ static void CxMFiUpdate(GCController *c, int port) {
     CxMFiPublish(port);
 }
 
+static BOOL sCapturing;
+BOOL CxControllerCaptureActive(void) { return sCapturing; }
 BOOL CxControllerCaptureStart(void (^handler)(NSString *element)) {
     NSArray<GCController *> *list = [GCController controllers];
     if (!list.count) return NO;
+    sCapturing = YES;
     __block BOOL done = NO;
     void (^check)(GCController *) = ^(GCController *c) {
         if (done) return;
@@ -343,6 +347,7 @@ BOOL CxControllerCaptureStart(void (^handler)(NSString *element)) {
     return YES;
 }
 void CxControllerCaptureStop(void) {
+    sCapturing = NO;
     for (GCController *c in [GCController controllers]) {
         c.extendedGamepad.valueChangedHandler = nil; c.gamepad.valueChangedHandler = nil; c.controllerPausedHandler = nil;
     }
@@ -1249,6 +1254,7 @@ CGRect CxGameRectForSize(CGSize size) {
             }
             // iOS 9 has no Start/Select buttons: the Pause button sends Start, or Select while L1 is held.
             c.controllerPausedHandler = ^(GCController *ctl) {
+                if (CxNavPause(ctl)) return;      // menus, or R1 + Pause to open one
                 BOOL l1 = ctl.extendedGamepad ? ctl.extendedGamepad.leftShoulder.pressed : ctl.gamepad.leftShoulder.pressed;
                 uint32_t bit = l1 ? CxBit(RETRO_PAD_SELECT) : CxBit(RETRO_PAD_START);
                 sMFiSys[port] |= bit; CxMFiPublish(port);
