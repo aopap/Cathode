@@ -1,5 +1,6 @@
 // CxEngine.m - libretro host (core loader, options, video, audio, input, cards, states, cheats). No UI.
 #import "CxEngine.h"
+#import "CxGameSettings.h"
 #include <math.h>
 #import "CxStates.h"
 #import "CxBios.h"
@@ -171,7 +172,7 @@ static NSString *OptionValue(NSString *key) {
     @synchronized (gOptLock) {
         NSArray<NSString *> *vals = gOptValues[key];
         if (!vals.count) return nil;
-        NSString *want = ForcedValue(key) ?: gOptSaved[key];
+        NSString *want = ForcedValue(key) ?: CxScopedValue(key) ?: gOptSaved[key];
         if (want.length && [key rangeOfString:@"screen_centering_"].location != NSNotFound) return want;
         NSUInteger i = want ? [vals indexOfObject:want] : NSNotFound;
         return vals[i == NSNotFound ? 0 : i];
@@ -645,7 +646,7 @@ static NSString *CxStateDiscKey(NSString *path) {       // relative, because the
                 for (NSString *v in @[@"disabled", @"enabled", @"height", @"width"]) if ([vals containsObject:v]) [ordered addObject:v];
                 if (ordered.count) vals = ordered;
             }
-            NSString *saved = gOptSaved[k];
+            NSString *saved = CxScopedValue(k) ?: gOptSaved[k];
             NSUInteger idx = saved ? [vals indexOfObject:saved] : NSNotFound;
             NSString *cur = vals.count ? vals[idx == NSNotFound ? 0 : idx] : @"";
             [out addObject:@{ @"key": k, @"label": gOptLabel[k] ?: k, @"values": vals ?: @[], @"value": cur }];
@@ -656,7 +657,8 @@ static NSString *CxStateDiscKey(NSString *path) {       // relative, because the
 - (void)setOption:(NSString *)value forKey:(NSString *)key {
     if (!key.length || !value) return;
     OptionsInit();
-    @synchronized (gOptLock) { gOptSaved[key] = value; [gOptSaved writeToFile:OptionsPath() atomically:YES]; }
+    if (!CxScopedStore(key, value))
+        @synchronized (gOptLock) { gOptSaved[key] = value; [gOptSaved writeToFile:OptionsPath() atomically:YES]; }
     gOptDirty = true;
     [[NSNotificationCenter defaultCenter] postNotificationName:CxOptionChangedNotification object:nil];
 }
@@ -704,7 +706,8 @@ static NSString *gRunningKey;
     NSString *err = [self prepareCore]; if (err) return err;
     CxGame *g = gameOrNil;
     gRunningKey = [g.key copy];
-    if (![[NSFileManager defaultManager] fileExistsAtPath:g.path]) return @"The game file no longer exists.";
+    CxScopeSetRunning(g.key);      // before anything reads a setting
+    if (![[NSFileManager defaultManager] fileExistsAtPath:g.path]) { CxScopeSetRunning(nil); return @"The game file no longer exists."; }
     gGame = g;
 
     gCard1Path = CxCardPath(0, g);
@@ -734,6 +737,7 @@ static NSString *gRunningKey;
     if (!ok) {
         C.deinit(); gInited = false;
         [self removeCard2Staging];
+        CxScopeSetRunning(nil);
         return @"The core refused to load this game (bad image, or BIOS missing?).";
     }
     gGameLoaded = true;
@@ -774,6 +778,7 @@ static NSString *gRunningKey;
     gHoldArmed = false; for (int i = 0; i < 4; i++) gHoldLatch[i] = 0;
     [self removeCard2Staging];
     gCard1Snap = gCard2Snap = nil;
+    CxScopeSetRunning(nil);
     pthread_mutex_lock(&gVidLock); gNewFrame = false; pthread_mutex_unlock(&gVidLock);
 }
 

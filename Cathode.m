@@ -1,4 +1,5 @@
 #import "Cathode.h"
+#import "CxGameSettings.h"
 
 volatile uint32_t CxPadMask[4];
 volatile int16_t  CxAnalog[4][4];
@@ -35,14 +36,17 @@ void CxRegisterPrefDefaults(void) {
         CxPrefTheme: @"dark",
         CxPrefMenuItems: @[@"saveState", @"loadState", @"cheats", @"fastForward", @"hold", @"screenshot", @"stats", @"audio", @"opacity", @"resolution", @"skins"] }];
 }
-BOOL CxBool(NSString *key) { return [[NSUserDefaults standardUserDefaults] boolForKey:key]; }
-double CxDouble(NSString *key) { return [[NSUserDefaults standardUserDefaults] doubleForKey:key]; }
-NSString *CxString(NSString *key) { return [[NSUserDefaults standardUserDefaults] stringForKey:key]; }
-id CxObject(NSString *key) { return [[NSUserDefaults standardUserDefaults] objectForKey:key]; }
+// A per-game value (CxGameSettings) hides the global one while its game is in scope.
+id CxObject(NSString *key) { return CxScopedValue(key) ?: [[NSUserDefaults standardUserDefaults] objectForKey:key]; }
+BOOL CxBool(NSString *key) { id v = CxScopedValue(key); return v ? [v boolValue] : [[NSUserDefaults standardUserDefaults] boolForKey:key]; }
+double CxDouble(NSString *key) { id v = CxScopedValue(key); return v ? [v doubleValue] : [[NSUserDefaults standardUserDefaults] doubleForKey:key]; }
+NSString *CxString(NSString *key) { id v = CxScopedValue(key); return [v isKindOfClass:[NSString class]] ? v : [[NSUserDefaults standardUserDefaults] stringForKey:key]; }
 void CxSet(NSString *key, id value) {
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-    if (value) [d setObject:value forKey:key]; else [d removeObjectForKey:key];
-    [d synchronize];
+    if (!CxScopedStore(key, value)) {
+        NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+        if (value) [d setObject:value forKey:key]; else [d removeObjectForKey:key];
+        [d synchronize];
+    }
     [[NSNotificationCenter defaultCenter] postNotificationName:CxPrefsDidChangeNotification object:key];
 }
 

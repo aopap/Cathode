@@ -1,4 +1,5 @@
 #import "CxSettingsViewController.h"
+#import "CxGameSettings.h"
 #import "CxCards.h"
 #import "CxBios.h"
 #import "CxControlsView.h"
@@ -249,11 +250,15 @@ typedef NSArray *(^CxSectionsBuilder)(CxSettingsViewController *panel);
 
 @interface CxSettingsViewController () <UIGestureRecognizerDelegate, UITextFieldDelegate>
 @property (nonatomic) BOOL screenMode;
+@property (nonatomic, strong) CxGame *gameScope;    // set: the per-game settings of this game
+@property (nonatomic) BOOL globalScope;             // the main Settings: shows global values even with a game suspended
+@property (nonatomic) NSInteger gameTab;
 @property (nonatomic, copy) void (^searchChangedBlock)(CxSettingsViewController *panel, NSString *query);
 - (void)pushTitle:(NSString *)title build:(CxSectionsBuilder)build;
 - (void)pushTitle:(NSString *)title custom:(UIView<CxPanelContent> *(^)(CGSize size, CxSettingsViewController *panel))custom;
 - (void)popPage;
 - (void)rebuild;
+- (void)closePanel;
 - (void)pushCheats:(CxGame *)game pick:(BOOL)canPick;
 - (void)pSwitch:(CxPSwitch *)s;
 - (void)pSlider:(CxPSlider *)s;
@@ -708,6 +713,7 @@ static NSString *CxResolutionSegment(NSString *v) {   // "1x Native" over "320×
 #pragma mark - Page builders (prototypes) and custom pages (prototypes)
 
 static NSArray *CxRootSections(CxSettingsViewController *p);
+static NSArray *CxGameSections(CxSettingsViewController *p);
 static NSArray *CxCardSourceSections(CxSettingsViewController *p, int port);
 static NSArray *CxSkinsSections(CxSettingsViewController *p);
 static NSArray *CxControlsSections(CxSettingsViewController *p);
@@ -728,6 +734,20 @@ static UIView<CxPanelContent> *CxMakeStatesPage(CGSize size, CxSettingsViewContr
 static UIView<CxPanelContent> *CxMakeCoversPage(CGSize size, CxSettingsViewController *panel);
 
 #pragma mark - The panel
+
+// Segmented tab bar over the per-game settings.
+@interface CxScopeTabs : UIView
+@property (nonatomic, strong) CxPSegments *segments;
+@end
+@implementation CxScopeTabs
+- (void)layoutSubviews { [super layoutSubviews]; _segments.frame = CGRectMake(16, 14, self.bounds.size.width - 32, 34); }
+@end
+
+// NO when the running game is not the one whose settings are shown: its picture would be misleading.
+static BOOL CxHasPicture(void) {
+    CxEngine *e = [CxEngine shared];
+    return [e isRunning] && (!CxScopeKey() || [CxScopeKey() isEqualToString:e.runningKey]);
+}
 
 // Shown on the Screen page when no game is running: borders, a grid and a circle make stretching and cropping visible.
 static UIImage *CxTestCard(void) {
@@ -788,6 +808,9 @@ static UIImage *CxTestCard(void) {
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closePanel)];
     tap.delegate = self; [self.view addGestureRecognizer:tap];
 
+    if (self.gameScope) CxScopeBeginPanel((__bridge const void *)self, self.gameScope.key);
+    else if (self.globalScope) CxScopeBeginPanel((__bridge const void *)self, nil);
+
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
     [nc addObserver:self selector:@selector(prefsChanged:) name:CxPrefsDidChangeNotification object:nil];
     [nc addObserver:self selector:@selector(controllersChanged:) name:CxControllersDidChangeNotification object:nil];
@@ -800,12 +823,38 @@ static UIImage *CxTestCard(void) {
         return;
     }
     [self applyChrome];
+    if (self.gameScope) { [self pushGameRoot]; return; }
     [self pushTitle:@"Settings" build:^NSArray *(CxSettingsViewController *p) { return CxRootSections(p); }];
     if (self.openSkins) [self pushTitle:@"Skins" build:^NSArray *(CxSettingsViewController *pn) { return CxSkinsSections(pn); }];
     if (self.cheatGame) [self pushCheats:self.cheatGame pick:NO];
     if (self.targetGame) [self pushTitle:@"Covers" custom:^UIView<CxPanelContent> *(CGSize sz, CxSettingsViewController *pn) { return CxMakeCoversPage(sz, pn); }];
 }
-- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    CxScopeEndPanel((__bridge const void *)self);
+}
+- (void)viewDidDisappear:(BOOL)animated {
+    [super viewDidDisappear:animated];
+    if (self.isBeingDismissed || self.navigationController.isBeingDismissed) CxScopeEndPanel((__bridge const void *)self);
+}
+
+- (void)pushGameRoot {
+    CxScopeTabs *tabs = [[CxScopeTabs alloc] initWithFrame:CGRectMake(0, 0, 320, 48)];
+    CxPSegments *s = [CxPSegments new];
+    s.titles = @[ @"Graphics", @"Screen", @"Skins", @"Controls", @"Region" ];
+    s.selectedIndex = self.gameTab;
+    [s addTarget:self action:@selector(gameTabChanged:) forControlEvents:UIControlEventValueChanged];
+    [tabs addSubview:s]; tabs.segments = s;
+    CxPanelPage *pg = [CxPanelPage new];
+    pg.title = @"Game Settings"; pg.header = tabs;
+    pg.build = ^NSArray *(CxSettingsViewController *p) { return CxGameSections(p); };
+    [self pushPage:pg];
+}
+- (void)gameTabChanged:(CxPSegments *)s {
+    self.gameTab = s.selectedIndex;
+    [self rebuild];
+    [(UITableView *)_stack.lastObject.view setContentOffset:CGPointZero animated:NO];
+}
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldReceiveTouch:(UITouch *)t {
     if (g == _windowPan) return ![t.view isKindOfClass:[UIControl class]];
@@ -1012,7 +1061,10 @@ static UIImage *CxTestCard(void) {
         else [nc popViewControllerAnimated:YES];
     } else {
         [self zoomPanelFrom:1.0 to:0.94 duration:0.25];
-        [self dismissViewControllerAnimated:YES completion:nil];
+        UIViewController *under = self.presentingViewController;
+        [self dismissViewControllerAnimated:YES completion:^{       // a panel under this one (game settings) re-reads
+            if ([under isKindOfClass:[CxSettingsViewController class]]) [(CxSettingsViewController *)under rebuild];
+        }];
     }
 }
 
@@ -1072,10 +1124,10 @@ static UIImage *CxTestCard(void) {
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
     [nc addObserver:self selector:@selector(screenPrefsChanged) name:CxPrefsDidChangeNotification object:nil];
     [nc addObserver:self selector:@selector(screenOptionChanged) name:CxOptionChangedNotification object:nil];
-    _image = [[CxEngine shared] isRunning] ? [[CxEngine shared] previewImage] : CxTestCard();
+    _image = CxHasPicture() ? [[CxEngine shared] previewImage] : CxTestCard();
 }
 - (void)screenOptionChanged {       // the core has to draw again; wait for a slider to settle
-    if (![[CxEngine shared] isRunning]) return;
+    if (!CxHasPicture()) return;
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(redrawPreview) object:nil];
     [self performSelector:@selector(redrawPreview) withObject:nil afterDelay:0.2];
 }
@@ -1084,7 +1136,7 @@ static UIImage *CxTestCard(void) {
 - (void)placePicture {
     CGSize size = self.view.bounds.size;
     CGRect g = CxGameRectForSize(size);
-    float aspect = CxViewAspect([[CxEngine shared] isRunning] ? [[CxEngine shared] aspect] : 4.0f / 3.0f, g.size);
+    float aspect = CxViewAspect(CxHasPicture() ? [[CxEngine shared] aspect] : 4.0f / 3.0f, g.size);
     CGFloat w = g.size.width, h = g.size.height;
     if (w / h > aspect) w = h * aspect; else h = w / aspect;
     float t, b, l, r; CxCropInsets(&t, &b, &l, &r);
@@ -1307,6 +1359,33 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
     return secs;
 }
 
+#pragma mark - Per-game settings
+
+static NSArray *CxGameSections(CxSettingsViewController *p) {
+    NSArray *secs;
+    switch (p.gameTab) {
+        case 1: {
+            CxSettingsSection *preview = Sec(nil, @"Shows the game's picture if this game is paused, otherwise a test card.", @[
+                RNav(@"Preview", nil, ^(CxSettingsViewController *pp) { [pp presentViewController:CxMakeScreenPanel() animated:YES completion:nil]; }) ]);
+            secs = [@[ preview ] arrayByAddingObjectsFromArray:CxScreenSections(p)];
+            break;
+        }
+        case 2:  secs = CxSkinsSections(p); break;
+        case 3:  secs = CxControlsSections(p); break;
+        case 4:  secs = CxRegionSections(p); break;
+        default: secs = CxGraphicsSections(p); break;
+    }
+    CxGame *game = p.gameScope;
+    CxSettingsRow *del = RButton(@"Delete Game Settings", YES, ^(CxSettingsViewController *pp) {
+        CxUIConfirm(pp, @"Delete Game Settings?", [NSString stringWithFormat:@"\"%@\" goes back to the global settings.", game.displayName], @"Delete", YES, ^{
+            CxGameSettingsDelete(game.key);
+            [pp closePanel];
+        });
+    });
+    NSString *note = [NSString stringWithFormat:@"These settings apply to %@ only. Anything you have not changed here follows Settings.", game.displayName];
+    return [secs arrayByAddingObject:Sec(nil, note, @[ del ])];
+}
+
 #pragma mark - Sub pages
 
 static NSArray *CxCardSourceSections(CxSettingsViewController *p, int port) {
@@ -1348,6 +1427,17 @@ static NSArray *CxCardSourceSections(CxSettingsViewController *p, int port) {
 }
 
 // The skin's folder and the name inside info.json change together.
+// A user skin was renamed or deleted (now = nil): fix the global choice and every game's, whatever is in scope.
+static void CxReplaceSkin(NSString *was, NSString *now) {
+    CxGameSettingsReplaceValue(CxPrefSkin, was, now);
+    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+    if ([[d stringForKey:CxPrefSkin] isEqualToString:was]) {
+        if (now) [d setObject:now forKey:CxPrefSkin]; else [d removeObjectForKey:CxPrefSkin];
+        [d synchronize];
+    }
+    [[NSNotificationCenter defaultCenter] postNotificationName:CxPrefsDidChangeNotification object:CxPrefSkin];
+}
+
 static void CxRenameSkin(CxSettingsViewController *panel, NSString *folder, NSString *title) {
     UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Rename Skin" message:nil preferredStyle:UIAlertControllerStyleAlert];
     [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = title; f.clearButtonMode = UITextFieldViewModeAlways; }];
@@ -1374,7 +1464,8 @@ static void CxRenameSkin(CxSettingsViewController *panel, NSString *folder, NSSt
             info[@"name"] = name;
             [[NSJSONSerialization dataWithJSONObject:info options:NSJSONWritingPrettyPrinted error:nil] writeToFile:json atomically:YES];
         }
-        if ([CxCurrentSkinID() isEqualToString:[@"skin:" stringByAppendingString:folder]]) CxSet(CxPrefSkin, [@"skin:" stringByAppendingString:dirName]);
+        NSString *was = [@"skin:" stringByAppendingString:folder], *now = [@"skin:" stringByAppendingString:dirName];
+        CxReplaceSkin(was, now);
         [p rebuild];
     }]];
     [panel presentViewController:a animated:YES completion:nil];
@@ -1388,12 +1479,12 @@ static NSArray *CxSkinsSections(CxSettingsViewController *p) {
         NSString *sid = d[@"id"], *title = d[@"title"];
         CxSettingsRow *sr = RSkin(title, blurbs[title] ?: ([d[@"bundled"] boolValue] ? @"Built in" : @"Your skin"), sid, [cur isEqualToString:sid], ^(CxSettingsViewController *pp) {
             CxSet(CxPrefSkin, sid); [pp rebuild]; });
-        if (![d[@"bundled"] boolValue]) {            // skins that come with the app cannot be deleted
+        if (!p.gameScope && ![d[@"bundled"] boolValue]) {            // skins that come with the app cannot be deleted
             NSString *folder = [sid substringFromIndex:5];
             sr.onSwipeDelete = ^(CxSettingsViewController *pp) {
                 CxUIConfirm(pp, @"Delete Skin?", [NSString stringWithFormat:@"\"%@\" is removed from the iPad.", title], @"Delete", YES, ^{
                     [[NSFileManager defaultManager] removeItemAtPath:[CxDir(@"skins") stringByAppendingPathComponent:folder] error:nil];
-                    if ([CxCurrentSkinID() isEqualToString:sid]) CxSet(CxPrefSkin, nil);       // back to the default skin
+                    CxReplaceSkin(sid, nil);      // games that used it follow the global skin; globally, the default
                     [pp rebuild];
                 });
             };
@@ -1411,6 +1502,7 @@ static NSArray *CxSkinsSections(CxSettingsViewController *p) {
         Sec(@"Skins", @"Every skin is a folder in the skins folder (skins/<name>, with info.json, landscape-ipad.pdf and optionally portrait-ipad.pdf). Bundled skins are copied there at launch and are never overwritten; copy more folders in with file sharing. Swipe a skin left to rename or delete it (skins that come with the app stay). Skins apply to Player 1; a suspended game picks the change up when you resume.", rows) ];
     CxSettingsSection *stick = Sec(nil, @"Press inside a stick's touch area, away from the stick, and it jumps to your finger until you lift it. A larger Margin in Edit Layout gives it more room.",
         @[ RSwitch(@"Stick Touch", CxBool(@"cx.stickTouchOn"), ^(CxSettingsViewController *pp, BOOL on) { CxSet(@"cx.stickTouchOn", @(on)); }) ]);
+    if (p.gameScope) return @[ stick, Sec(@"Skins", nil, rows) ];      // per game: no editing, deleting or opacity
     NSMutableArray *all = [sections mutableCopy];
     [all insertObject:stick atIndex:MIN((NSUInteger)1, all.count)];
     return all;
@@ -1523,8 +1615,8 @@ static NSArray *CxScreenSections(CxSettingsViewController *p) {
         if (i != 1) CxSet(@"cx.cropMode", @(i));          // Detect has already switched to Manual
         [pp rebuild];
     });
-    cr.lockedSegment = [[CxEngine shared] isRunning] ? 0 : 2;                  // Detect needs a paused picture to look at
-    NSString *foot = @"Cuts black borders off the picture, for every game. Detect measures the paused game and sets the sliders in Manual, where you can adjust them.";
+    cr.lockedSegment = CxHasPicture() ? 0 : 2;                  // Detect needs a paused picture to look at
+    NSString *foot = @"Cuts black borders off the picture. Detect measures the paused game and sets the sliders in Manual, where you can adjust them.";
     NSMutableArray *cropRows = [NSMutableArray arrayWithObject:cr];
     for (NSArray *a in @[ @[@"Top", @"cx.cropT", @36], @[@"Bottom", @"cx.cropB", @36], @[@"Left", @"cx.cropL", @48], @[@"Right", @"cx.cropR", @48] ]) {
         CxSettingsRow *r = CxPrefSlider(a[0], a[1], 0, [a[2] floatValue], 1, 0, @" px");
@@ -1688,7 +1780,18 @@ static NSArray *CxAboutSections(CxSettingsViewController *p) {
             RInfo(@"Game database", @"Titles, serial numbers, regions and release years come from a community game database.") ]) ];
 }
 
-UIViewController *CxMakeSettingsVC(void) { return [CxSettingsViewController new]; }
+UIViewController *CxMakeSettingsVC(void) {
+    CxSettingsViewController *v = [CxSettingsViewController new];
+    v.globalScope = YES;
+    return v;
+}
+void CxPresentGameSettings(UIViewController *host, CxGame *game) {
+    if (!host || !game.key) return;
+    CxGameSettingsCreate(game.key);
+    CxSettingsViewController *v = [CxSettingsViewController new];
+    v.gameScope = game;
+    [host presentViewController:v animated:YES completion:nil];
+}
 void CxPresentSkinsPage(UIViewController *host) {
     if (!host) return;
     CxSettingsViewController *s = [CxSettingsViewController new];

@@ -1,4 +1,5 @@
 // CxLibrary.m - Worker 1
+#import "CxGameSettings.h"
 #import "CxLibrary.h"
 #import "CxSerial.h"
 #import "CxGameDB.h"
@@ -491,6 +492,7 @@ void CxClearPlayTime(void) { [[CxLibrary shared] clearPlayTimes]; }
     }
     if (saves && g.key.length) {
         [fm removeItemAtPath:[CxDir(@"states") stringByAppendingPathComponent:g.key] error:nil];
+        CxGameSettingsDelete(g.key);
         NSString *shared = [@"shared:" stringByAppendingString:g.key];
         if (![CxString(CxPrefCard1Mode) isEqualToString:shared] && ![CxString(CxPrefCard2Mode) isEqualToString:shared])
             [fm removeItemAtPath:[CxDir(@"cards") stringByAppendingPathComponent:[g.key stringByAppendingPathExtension:@"mcr"]] error:nil];
