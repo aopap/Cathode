@@ -18,7 +18,7 @@ FOUNDATION_EXPORT NSArray<NSDictionary *> *CxCheatDBForGame(NSString *serial, NS
                                                             NSArray<NSString *> **skipped, NSString **entryName);
 FOUNDATION_EXPORT NSString *CxCoreOptionInfo(NSString *key);   // plain-language explanation of a core option (pcsx_rearmed_*), or nil
 
-#pragma mark - Preferences (NSUserDefaults, defaults registered by CxRegisterPrefDefaults)
+#pragma mark - Preferences (CxPrefStore, defaults registered by CxRegisterPrefDefaults)
 
 #define CxPrefViewMode        @"cx.viewMode"         // @"list" | @"grid"
 #define CxPrefSortColumn      @"cx.sortColumn"       // a column id, default @"title"

@@ -1,6 +1,7 @@
 #import "CxKeyboard.h"
 #import "CxCards.h"
 #import "CxControlsView.h"
+#import "CxPrefs.h"
 
 #define CX_PAD_L2 12
 #define CX_PAD_R2 13
@@ -120,7 +121,7 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
     NSMutableDictionary *p = [raw isKindOfClass:[NSDictionary class]] ? [raw mutableCopy] : [NSMutableDictionary dictionary];
     if (!p.count) {
         p[@"Profile 1"] = [CxKeyboard defaultControllerMapping];
-        [[NSUserDefaults standardUserDefaults] setObject:p forKey:CxPrefPadProfiles];   // seed without a notification
+        [[CxPrefStore shared] setObject:p forKey:CxPrefPadProfiles];   // seed without a notification
     }
     return p;
 }
@@ -164,7 +165,7 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
     NSMutableDictionary *p = [raw isKindOfClass:[NSDictionary class]] ? [raw mutableCopy] : [NSMutableDictionary dictionary];
     if (!p.count) {
         p[@"Profile 1"] = [CxKeyboard defaultMapping];
-        [[NSUserDefaults standardUserDefaults] setObject:p forKey:CxPrefKeyProfiles];   // seed without a notification
+        [[CxPrefStore shared] setObject:p forKey:CxPrefKeyProfiles];   // seed without a notification
     }
     return p;
 }

@@ -6,6 +6,7 @@
 #import "CxBios.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
+#import "CxPrefs.h"
 #include <dlfcn.h>
 #include <pthread.h>
 #include <unistd.h>
@@ -492,14 +493,14 @@ NSString *CxCheatNormalize(NSString *raw) {
 }
 
 BOOL CxCheatsOn(NSString *key) {
-    return [[[NSUserDefaults standardUserDefaults] arrayForKey:@"cx.cheatsOn"] containsObject:key ?: @""];
+    return [[[CxPrefStore shared] arrayForKey:@"cx.cheatsOn"] containsObject:key ?: @""];
 }
 void CxCheatsSetOn(NSString *key, BOOL on) {
     if (!key.length) return;
-    NSMutableArray *a = [([[NSUserDefaults standardUserDefaults] arrayForKey:@"cx.cheatsOn"] ?: @[]) mutableCopy];
+    NSMutableArray *a = [([[CxPrefStore shared] arrayForKey:@"cx.cheatsOn"] ?: @[]) mutableCopy];
     [a removeObject:key];
     if (on) [a addObject:key];
-    [[NSUserDefaults standardUserDefaults] setObject:a forKey:@"cx.cheatsOn"];
+    [[CxPrefStore shared] setObject:a forKey:@"cx.cheatsOn"];
 }
 NSArray<NSDictionary *> *CxCheatsActive(NSString *key) { return CxCheatsOn(key) ? CxCheatsLoad(key) : @[]; }
 
@@ -865,7 +866,7 @@ static NSString *gRunningKey;
     NSData *d = [NSData dataWithBytesNoCopy:buf length:n freeWhenDone:YES];
     if (![d writeToFile:path atomically:YES]) return NO;
     // remember which disc was in the drive
-    NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+    CxPrefStore *ud = [CxPrefStore shared];
     NSMutableDictionary *m = [([ud dictionaryForKey:@"cx.stateDisc"] ?: @{}) mutableCopy];
     NSString *k = CxStateDiscKey(path);
     if ([self discTitles].count > 1) m[k] = @([self discIndex]); else [m removeObjectForKey:k];
@@ -877,7 +878,7 @@ static NSString *gRunningKey;
     NSData *d = [NSData dataWithContentsOfFile:path];
     for (int i = 0; i < 4; i++) { gAnalogStart[i] = 0; gAnalogVerify[i] = false; }   // the state brings its own pad mode
     if (!d.length) return NO;
-    NSNumber *disc = [[NSUserDefaults standardUserDefaults] dictionaryForKey:@"cx.stateDisc"][CxStateDiscKey(path)];
+    NSNumber *disc = [[CxPrefStore shared] dictionaryForKey:@"cx.stateDisc"][CxStateDiscKey(path)];
     if (disc && [self discTitles].count > 1 && disc.integerValue != [self discIndex] && [self insertDisc:disc.integerValue]) {
         gLidFrames = 0; gDisk.set_eject(false);      // a state expects the lid to be shut
     }

@@ -8,6 +8,7 @@
 #import "CxCards.h"
 #import "CxEngine.h"
 #import <QuartzCore/QuartzCore.h>
+#import "CxPrefs.h"
 
 
 #pragma mark - Model
@@ -170,7 +171,7 @@ static UIColor *CxEdOrange(void) { return [UIColor colorWithRed:1 green:0.58 blu
 @end
 
 static BOOL CxEditorSwitch(NSString *key) {          // editor toggles are remembered; all start on
-    id v = [[NSUserDefaults standardUserDefaults] objectForKey:key];
+    id v = [[CxPrefStore shared] objectForKey:key];
     return v ? [v boolValue] : YES;
 }
 
@@ -703,7 +704,7 @@ static BOOL CxEditorSwitch(NSString *key) {          // editor toggles are remem
 }
 - (void)toggled:(UISwitch *)w {
     _group = _groupW.on; _snap = _snapW.on; _related = _relW.on;
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+    CxPrefStore *d = [CxPrefStore shared];
     [d setBool:_group forKey:@"cx.ed.group"]; [d setBool:_snap forKey:@"cx.ed.snap"]; [d setBool:_related forKey:@"cx.ed.related"];
     [_guides removeAllObjects]; [self refreshAll];
 }

@@ -1,5 +1,6 @@
 #import "CxGameSettings.h"
 #import "Cathode.h"
+#import "CxPrefs.h"
 
 static NSString *const CxStoreKey = @"cx.gameSettings";   // game key -> { pref or core option key -> value }
 
@@ -11,15 +12,14 @@ static NSObject *CxLock(void) {
     static NSObject *lock; static dispatch_once_t once;
     dispatch_once(&once, ^{
         lock = [NSObject new];
-        NSDictionary *saved = [[NSUserDefaults standardUserDefaults] dictionaryForKey:CxStoreKey];
+        NSDictionary *saved = [[CxPrefStore shared] dictionaryForKey:CxStoreKey];
         gAll = saved ? [saved mutableCopy] : [NSMutableDictionary dictionary];
     });
     return lock;
 }
 static void CxStore(void) {     // caller holds CxLock
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+    CxPrefStore *d = [CxPrefStore shared];
     [d setObject:gAll forKey:CxStoreKey];
-    [d synchronize];
 }
 static NSString *CxActive(void) { return gOwner ? gPanel : gRunning; }   // caller holds CxLock
 
