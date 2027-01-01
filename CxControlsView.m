@@ -1,6 +1,7 @@
 #import "CxControlsView.h"
 #import <GameController/GameController.h>
 #import "CxKeyboard.h"
+#import "CxPrefs.h"
 
 #ifndef RETRO_DEVICE_ANALOG
 #define RETRO_DEVICE_ANALOG 5
@@ -153,7 +154,7 @@ static NSString *CxMapLegacySkin(NSString *s) {
     return s;
 }
 void CxMigrateSkinPref(void) {
-    NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+    CxPrefStore *ud = [CxPrefStore shared];
     if (![ud boolForKey:@"cx.menuSkinsAdded"]) {       // once: saved menu lists lose Analog and Edit Layout and gain Skins
         id raw = [ud objectForKey:CxPrefMenuItems];
         if ([raw isKindOfClass:[NSArray class]]) {

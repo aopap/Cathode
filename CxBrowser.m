@@ -6,6 +6,7 @@
 #import "CxCards.h"
 #import "CxControlsView.h"
 #import "Cathode.h"
+#import "CxPrefs.h"
 
 static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
 
@@ -188,7 +189,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
     return b;
 }
 - (NSArray<NSString *> *)bookmarks {
-    NSArray *a = [[NSUserDefaults standardUserDefaults] arrayForKey:@"cx.web.bookmarks"];
+    NSArray *a = [[CxPrefStore shared] arrayForKey:@"cx.web.bookmarks"];
     return a.count == 3 ? a : @[ @"", @"", @"" ];
 }
 
@@ -308,7 +309,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
 
 - (void)showStart {
     [_address resignFirstResponder];
-    NSString *last = [[NSUserDefaults standardUserDefaults] stringForKey:@"cx.web.last"];
+    NSString *last = [[CxPrefStore shared] stringForKey:@"cx.web.last"];
     NSArray *bm = [self bookmarks];
     [_tiles[0] setTitle:[NSString stringWithFormat:@"Last opened\n%@", last.length ? last : @"Nothing yet"] forState:UIControlStateNormal];
     for (int i = 1; i < 4; i++)
@@ -316,7 +317,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
     _start.hidden = NO;
 }
 - (void)tileTapped:(UIButton *)b {
-    NSString *url = b.tag ? [self bookmarks][b.tag - 1] : [[NSUserDefaults standardUserDefaults] stringForKey:@"cx.web.last"];
+    NSString *url = b.tag ? [self bookmarks][b.tag - 1] : [[CxPrefStore shared] stringForKey:@"cx.web.last"];
     if (url.length) [self open:url];
     else if (b.tag) [self editTapped:b];
 }
@@ -332,7 +333,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
     [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
         NSMutableArray *bm = [[self bookmarks] mutableCopy];
         bm[i] = [wa.textFields.firstObject.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-        [[NSUserDefaults standardUserDefaults] setObject:bm forKey:@"cx.web.bookmarks"];
+        [[CxPrefStore shared] setObject:bm forKey:@"cx.web.bookmarks"];
         [self showStart];
     }]];
     [self presentViewController:a animated:YES completion:nil];
@@ -414,7 +415,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
 }
 - (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n {
     if ([w.URL.scheme hasPrefix:@"http"]) {
-        [[NSUserDefaults standardUserDefaults] setObject:w.URL.absoluteString forKey:@"cx.web.last"];
+        [[CxPrefStore shared] setObject:w.URL.absoluteString forKey:@"cx.web.last"];
         if (!_address.isFirstResponder) _address.text = w.URL.absoluteString;
     }
 }

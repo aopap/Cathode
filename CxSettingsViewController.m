@@ -15,6 +15,7 @@
 #import "CxLibrary.h"
 #import "CxStates.h"
 #import "CxLayoutEditor.h"
+#import "CxPrefs.h"
 
 #pragma mark - Panel colours (template: panel #F2F2F7 / #1C1C1E, cards white / #2C2C2E)
 
@@ -1381,10 +1382,9 @@ static NSArray *CxCardSourceSections(CxSettingsViewController *p, int port) {
 // A user skin was renamed or deleted (now = nil): fix the global choice and every game's, whatever is in scope.
 static void CxReplaceSkin(NSString *was, NSString *now) {
     CxGameSettingsReplaceValue(CxPrefSkin, was, now);
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+    CxPrefStore *d = [CxPrefStore shared];
     if ([[d stringForKey:CxPrefSkin] isEqualToString:was]) {
         if (now) [d setObject:now forKey:CxPrefSkin]; else [d removeObjectForKey:CxPrefSkin];
-        [d synchronize];
     }
     [[NSNotificationCenter defaultCenter] postNotificationName:CxPrefsDidChangeNotification object:CxPrefSkin];
 }
