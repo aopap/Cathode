@@ -9,6 +9,7 @@
 #import "CxCoverManagerViewController.h"
 #import "CxMiniList.h"
 #import "CxSearch.h"
+#import "CxNav.h"
 
 UIViewController *CxMakeLibraryVC(void) { return [[CxLibraryViewController alloc] initWithFolder:nil]; }
 
@@ -971,6 +972,7 @@ static NSString *const kCell = @"cell", *const kGrid = @"grid", *const kCard = @
 - (CxItem *)itemForCell:(UIView *)v {
     NSInteger i = NSNotFound;
     for (UIView *s = v.superview; s && i == NSNotFound; s = s.superview) {
+        if (s != _table && s != _grid) continue;        // not the mini list's table: its rows are not _items
         if ([v isKindOfClass:[UITableViewCell class]] && [s isKindOfClass:[UITableView class]]) {
             NSIndexPath *ip = [(UITableView *)s indexPathForCell:(UITableViewCell *)v];
             if (ip) i = ip.row;
@@ -991,8 +993,9 @@ static NSString *const kCell = @"cell", *const kGrid = @"grid", *const kCard = @
     if (it) [self confirmDelete:it];
     return YES;
 }
-- (void)cxNavSearch { [_search expand]; }
+- (void)cxNavSearch { if (_mini) [_mini cxNavSearch]; else [_search expand]; }
 - (BOOL)cxNavBack {
+    if (_mini) return [_mini cxNavBack];
     if (!_search.active) return NO;
     [_search collapse];
     return YES;

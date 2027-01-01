@@ -449,6 +449,7 @@ static CxNavAction CxActionForKey(int c) {
     if ([CxKeyboard shared].captureHandler) return NO;           // the setup screen wants this key
     if ([self playing]) {
         if (a != CxNavBackA) return NO;
+        if (_keys[a]) return YES;        // still held from closing the menu: a repeat must not reopen it
         [(CxPlayerViewController *)[self topController] performSelector:@selector(toggleMenu)];
         _keys[a] = YES;
         return YES;
