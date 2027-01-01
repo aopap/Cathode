@@ -7,7 +7,7 @@
 BOOL CxGameSettingsExist(NSString *gameKey);
 void CxGameSettingsCreate(NSString *gameKey);
 void CxGameSettingsDelete(NSString *gameKey);
-void CxGameSettingsReplaceValue(NSString *key, id oldValue, id newValue);   // in every game (skin renamed)
+void CxGameSettingsReplaceValue(NSString *key, id oldValue, id newValue);   // in every game; newValue nil = remove it
 
 void CxScopeSetRunning(NSString *gameKey);                      // nil = no game is running
 void CxScopeBeginPanel(const void *owner, NSString *gameKey);   // gameKey nil = the global settings

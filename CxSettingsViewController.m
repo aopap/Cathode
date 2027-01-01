@@ -1378,6 +1378,17 @@ static NSArray *CxCardSourceSections(CxSettingsViewController *p, int port) {
 }
 
 // The skin's folder and the name inside info.json change together.
+// A user skin was renamed or deleted (now = nil): fix the global choice and every game's, whatever is in scope.
+static void CxReplaceSkin(NSString *was, NSString *now) {
+    CxGameSettingsReplaceValue(CxPrefSkin, was, now);
+    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+    if ([[d stringForKey:CxPrefSkin] isEqualToString:was]) {
+        if (now) [d setObject:now forKey:CxPrefSkin]; else [d removeObjectForKey:CxPrefSkin];
+        [d synchronize];
+    }
+    [[NSNotificationCenter defaultCenter] postNotificationName:CxPrefsDidChangeNotification object:CxPrefSkin];
+}
+
 static void CxRenameSkin(CxSettingsViewController *panel, NSString *folder, NSString *title) {
     UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Rename Skin" message:nil preferredStyle:UIAlertControllerStyleAlert];
     [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = title; f.clearButtonMode = UITextFieldViewModeAlways; }];
@@ -1405,8 +1416,7 @@ static void CxRenameSkin(CxSettingsViewController *panel, NSString *folder, NSSt
             [[NSJSONSerialization dataWithJSONObject:info options:NSJSONWritingPrettyPrinted error:nil] writeToFile:json atomically:YES];
         }
         NSString *was = [@"skin:" stringByAppendingString:folder], *now = [@"skin:" stringByAppendingString:dirName];
-        CxGameSettingsReplaceValue(CxPrefSkin, was, now);
-        if ([CxString(CxPrefSkin) isEqualToString:was]) CxSet(CxPrefSkin, now);
+        CxReplaceSkin(was, now);
         [p rebuild];
     }]];
     [panel presentViewController:a animated:YES completion:nil];
@@ -1425,7 +1435,7 @@ static NSArray *CxSkinsSections(CxSettingsViewController *p) {
             sr.onSwipeDelete = ^(CxSettingsViewController *pp) {
                 CxUIConfirm(pp, @"Delete Skin?", [NSString stringWithFormat:@"\"%@\" is removed from the iPad.", title], @"Delete", YES, ^{
                     [[NSFileManager defaultManager] removeItemAtPath:[CxDir(@"skins") stringByAppendingPathComponent:folder] error:nil];
-                    if ([CxCurrentSkinID() isEqualToString:sid]) CxSet(CxPrefSkin, nil);       // back to the default skin
+                    CxReplaceSkin(sid, nil);      // games that used it follow the global skin; globally, the default
                     [pp rebuild];
                 });
             };

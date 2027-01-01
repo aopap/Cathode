@@ -29,7 +29,7 @@ static BOOL CxCanBePerGame(NSString *key) {
         prefs = [NSSet setWithArray:@[ @"cx.aspect", @"cx.cropMode", @"cx.cropT", @"cx.cropB", @"cx.cropL", @"cx.cropR",
             CxPrefSkin, @"cx.stickTouchOn", @"cx.analogStart", @"cx.stickSensitivity", @"cx.stickDeadZone",
             @"cx.stickPrecise", @"cx.multitapPort", CxPrefKeyProfile, CxPrefPadProfile, CxPrefRegion ]];
-        options = @[ @"neon_enhancement_enable", @"frameskip", @"neon_interlace", @"show_overscan", @"screen_centering", @"_region" ];
+        options = @[ @"neon_enhancement_enable", @"frameskip", @"neon_interlace", @"show_overscan", @"screen_centering", @"_region", @"analog_axis_modifier" ];
     });
     if ([prefs containsObject:key] || [key hasPrefix:@"cx.player"]) return YES;
     if (![key hasPrefix:@"pcsx_rearmed_"]) return NO;
