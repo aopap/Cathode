@@ -396,7 +396,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
     NSURLResponse *r = resp.response;
     NSString *disposition = [r isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)r).allHeaderFields[@"Content-Disposition"] : nil;
     NSString *ext = r.suggestedFilename.pathExtension.lowercaseString, *urlExt = r.URL.pathExtension.lowercaseString;
-    NSArray *files = @[ @"chd", @"cue", @"bin", @"iso", @"img", @"pbp", @"m3u", @"sbi", @"mcr", @"zip", @"7z" ];
+    NSArray *files = @[ @"chd", @"cue", @"bin", @"iso", @"img", @"pbp", @"m3u", @"sbi", @"n64", @"z64", @"v64", @"mcr", @"zip", @"7z" ];
     BOOL isPage = [r.MIMEType hasPrefix:@"text/html"];
     BOOL download = !resp.canShowMIMEType || [disposition.lowercaseString hasPrefix:@"attachment"]
                     || (!isPage && ([files containsObject:ext ?: @""] || [files containsObject:urlExt ?: @""]));
