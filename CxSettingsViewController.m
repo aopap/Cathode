@@ -1332,23 +1332,34 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
 
 #pragma mark - Per-game settings
 
-static CxSettingsRow *CxGamePageRow(NSString *title, NSString *value, NSArray *(*sections)(CxSettingsViewController *)) {
-    return RNav(title, value, ^(CxSettingsViewController *p) {
-        [p pushTitle:title build:^NSArray *(CxSettingsViewController *pn) { return sections(pn); }];
+// Everything a page can change, read from its own rows: the page is grey while none of it is the game's own.
+static NSArray<NSString *> *CxPageKeys(NSArray<CxSettingsSection *> *sections) {
+    NSMutableArray *keys = [NSMutableArray array];
+    for (CxSettingsSection *sec in sections)
+        for (CxSettingsRow *r in sec.rows) if (r.keys) [keys addObjectsFromArray:r.keys];
+    return keys;
+}
+static CxSettingsRow *CxGamePageRow(CxSettingsViewController *p, NSString *title, NSString *value, NSArray *(*sections)(CxSettingsViewController *)) {
+    CxSettingsRow *row = RNav(title, value, ^(CxSettingsViewController *pp) {
+        [pp pushTitle:title build:^NSArray *(CxSettingsViewController *pn) { return sections(pn); }];
     });
+    row.keys = CxPageKeys(sections(p));
+    return row;
 }
 // The root of the per-game window: one row per page, like the main Settings.
 static NSArray *CxGameSections(CxSettingsViewController *p) {
-    CxSettingsSection *pages = Sec(nil, nil, @[
-        CxGamePageRow(@"Graphics", nil, CxGraphicsSections),
-        RNav(@"Screen", nil, ^(CxSettingsViewController *pp) {
+    CxSettingsRow *screenRow = RNav(@"Screen", nil, ^(CxSettingsViewController *pp) {
             CxSettingsViewController *screen = (CxSettingsViewController *)CxMakeScreenPanel();
             screen.gameMarks = YES;
             [pp presentViewController:screen animated:YES completion:nil];
-        }),
-        CxGamePageRow(@"Skins", CxSkinTitle(CxCurrentSkinID()), CxSkinsSections),
-        CxGamePageRow(@"On Screen Controls", nil, CxControlsSections),
-        CxGamePageRow(@"Region", nil, CxRegionSections) ]);
+        });
+    screenRow.keys = CxPageKeys(CxScreenSections(p));
+    CxSettingsSection *pages = Sec(nil, nil, @[
+        CxGamePageRow(p, @"Graphics", nil, CxGraphicsSections),
+        screenRow,
+        CxGamePageRow(p, @"Skins", CxSkinTitle(CxCurrentSkinID()), CxSkinsSections),
+        CxGamePageRow(p, @"On Screen Controls", nil, CxControlsSections),
+        CxGamePageRow(p, @"Region", nil, CxRegionSections) ]);
     CxGame *game = p.gameScope;
     CxSettingsRow *del = RButton(@"Delete Game Settings", YES, ^(CxSettingsViewController *pp) {
         CxUIConfirm(pp, @"Delete Game Settings?", [NSString stringWithFormat:@"\"%@\" goes back to the global settings.", game.displayName], @"Delete", YES, ^{
@@ -1630,6 +1641,7 @@ static NSArray *CxControlsSections(CxSettingsViewController *p) {
             return @[ Sec(nil, nil, rows) ];
         }];
     });
+    setup.keys = @[ CxPrefKeyProfile, CxPrefPadProfile ];
     NSDictionary *bounds = CxOptionEnding(@"analog_axis_modifier");
     NSMutableArray *analog = [NSMutableArray array];
     [analog addObject:Keyed(RSwitch(@"Start in Analog Mode", CxBool(@"cx.analogStart"), ^(CxSettingsViewController *pp, BOOL on) { CxSet(@"cx.analogStart", @(on)); }), @"cx.analogStart")];
