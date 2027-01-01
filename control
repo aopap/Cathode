@@ -1,6 +1,6 @@
 Package: com.cathode.app
 Name: Cathode
-Version: 0.13.1
+Version: 0.13.7
 Architecture: iphoneos-arm
 Description: PlayStation 1 emulator frontend (PCSX ReARMed core)
 Maintainer: me
