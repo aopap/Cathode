@@ -4,6 +4,7 @@
 #include <math.h>
 #import "CxStates.h"
 #import "CxBios.h"
+#import "CxHW.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import "CxPrefs.h"
@@ -80,6 +81,17 @@ static volatile int gGain = 256;            // 0..256 fixed point (8 bits)
 static CxGame *gGame;
 static BOOL gHaveCheatPtrs;
 static int gJit = -1;                   // -1 unknown, 1 executable memory works, 0 blocked
+static BOOL gN64;                       // which core C points at
+BOOL CxIsN64Path(NSString *path) {
+    return [@[@"n64", @"z64", @"v64"] containsObject:path.pathExtension.lowercaseString];
+}
+// Starting values for this iPad; anything saved in options.plist wins.
+static NSString *DefaultValue(NSString *key) {
+    if ([key isEqualToString:@"parallel-n64-cpucore"]) return @"dynamic_recompiler";
+    if ([key isEqualToString:@"parallel-n64-gfxplugin"]) return @"rice";
+    if ([key isEqualToString:@"parallel-n64-screensize"]) return @"640x480";
+    return nil;
+}
 
 #pragma mark - Paths and card files
 
@@ -173,7 +185,7 @@ static NSString *OptionValue(NSString *key) {
     @synchronized (gOptLock) {
         NSArray<NSString *> *vals = gOptValues[key];
         if (!vals.count) return nil;
-        NSString *want = ForcedValue(key) ?: CxScopedValue(key) ?: gOptSaved[key];
+        NSString *want = ForcedValue(key) ?: CxScopedValue(key) ?: gOptSaved[key] ?: DefaultValue(key);
         if (want.length && [key rangeOfString:@"screen_centering_"].location != NSNotFound) return want;
         NSUInteger i = want ? [vals indexOfObject:want] : NSNotFound;
         return vals[i == NSNotFound ? 0 : i];
@@ -213,6 +225,8 @@ static uint16_t *gFrame; static unsigned gW, gH; static size_t gCap; static vola
 
 static void video_cb(const void *data, unsigned w, unsigned h, size_t pitch) {
     if (!data || !w || !h) return;
+    if (data == (const void *)-1) { CxHWPublish(w, h); return; }   // RETRO_HW_FRAME_BUFFER_VALID
+    if (CxHWActive()) return;
     pthread_mutex_lock(&gVidLock);
     if ((size_t)w * h > gCap) { free(gFrame); gCap = (size_t)w * h; gFrame = malloc(gCap * 2); }
     if (gFrame) {
@@ -321,9 +335,18 @@ static bool env_cb(unsigned cmd, void *data) {
     cmd &= 0xFFFF;   // strip the EXPERIMENTAL / PRIVATE flags
     switch (cmd) {
         case RETRO_ENVIRONMENT_GET_CAN_DUPE: *(bool *)data = true; return true;
-        case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: return *(const unsigned *)data == RETRO_PIXEL_FORMAT_RGB565;
+        case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: return gN64 || *(const unsigned *)data == RETRO_PIXEL_FORMAT_RGB565;
         case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY: *(const char **)data = gSystemDir; return true;
         case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY: *(const char **)data = gSaveDir; return true;
+        case 14:                                       // SET_HW_RENDER
+            if (!gN64 || !data) return false;
+            CxHWSetCallback((CxHWCallback *)data); return true;
+        case 32: {                                     // SET_SYSTEM_AV_INFO: live resolution switch
+            const struct retro_system_av_info *a = (const struct retro_system_av_info *)data;
+            if (!a || !CxHWActive()) return false;
+            if (a->geometry.aspect_ratio > 0) gAspect = a->geometry.aspect_ratio;
+            return CxHWSetSize(a->geometry.max_width, a->geometry.max_height);
+        }
         case 13: gDisk = data ? *(const CxDiskControl *)data : (CxDiskControl){0}; return true;   // disc control
         case RETRO_ENVIRONMENT_SET_VARIABLES: ParseVariables((const struct retro_variable *)data); return true;
         case RETRO_ENVIRONMENT_GET_VARIABLE: {
@@ -435,14 +458,21 @@ static int16_t input_cb(unsigned port, unsigned dev, unsigned idx, unsigned id) 
 }
 
 #define SYM(field, name) do { *(void **)&C.field = dlsym(C.h, name); if (!C.field) return [NSString stringWithFormat:@"Core is missing %s", name]; } while (0)
+static void ForgetOptions(void) {
+    OptionsInit();
+    @synchronized (gOptLock) { [gKeep addObject:[gOptValues copy]]; [gOptKeys removeAllObjects]; }
+}
 #define OPTSYM(field, name) do { *(void **)&C.field = dlsym(C.h, name); } while (0)
 
-static NSString *LoadCore(void) {
+static NSString *LoadCore(BOOL n64) {
     if (!gSystemDir) gSystemDir = strdup(SystemDirPath().UTF8String);
     if (!gSaveDir) gSaveDir = strdup(SaveDirPath().UTF8String);
     CxDir(@"covers"); CxDir(@"states"); CxDir(@"cards");
-    NSString *path = [[NSBundle mainBundle] pathForResource:@"pcsx_rearmed_libretro" ofType:@"dylib"];
-    if (!path) return @"pcsx_rearmed_libretro.dylib not found in the app bundle (put it in Resources/ and rebuild).";
+    NSString *name = n64 ? @"parallel_n64_libretro" : @"pcsx_rearmed_libretro";
+    NSString *path = [[NSBundle mainBundle] pathForResource:name ofType:@"dylib"];
+    if (!path) return [NSString stringWithFormat:@"%@.dylib not found in the app bundle (put it in Resources/ and rebuild).", name];
+    if (C.h && n64 != gN64) { if (gN64) dlclose(C.h); memset(&C, 0, sizeof C); ForgetOptions(); }
+    gN64 = n64;
     if (!C.h) {
         C.h = dlopen(path.UTF8String, RTLD_NOW | RTLD_LOCAL);
         if (!C.h) return [NSString stringWithFormat:@"dlopen failed: %s", dlerror()];
@@ -629,7 +659,7 @@ static NSString *CxStateDiscKey(NSString *path) {       // relative, because the
 - (NSString *)prepareCore {
     [CxStates migrateLegacyStates];
     if (!gGameLoaded) { SyncBiosFiles(); JitProbe(); }
-    NSString *err = LoadCore(); if (err) return err;
+    NSString *err = LoadCore(gGameLoaded && gN64); if (err) return err;
     OptionsInit();
     BOOL have; @synchronized (gOptLock) { have = gOptKeys.count > 0; }
     if (!have && !gGameLoaded) C.set_env(env_cb);   // registers the option list without starting a game
@@ -698,7 +728,7 @@ static NSString *gRunningKey;
 
 - (void)applyControllerDevices {
     if (!C.set_port_dev) return;
-    for (unsigned p = 0; p < 4; p++) C.set_port_dev(p, (unsigned)CxPadType((int)p));
+    for (unsigned p = 0; p < 4; p++) C.set_port_dev(p, gN64 ? RETRO_DEVICE_JOYPAD : (unsigned)CxPadType((int)p));
 }
 
 - (NSString *)startGame:(CxGame *)gameOrNil {
@@ -706,13 +736,18 @@ static NSString *gRunningKey;
     if (!gameOrNil || !gameOrNil.path.length) return @"Starting the BIOS without a game is not supported.";
     NSString *err = [self prepareCore]; if (err) return err;
     CxGame *g = gameOrNil;
+    BOOL n64 = CxIsN64Path(g.path);
+    if (n64 != gN64) {
+        err = LoadCore(n64); if (err) return err;
+    }
     gRunningKey = [g.key copy];
     CxScopeSetRunning(g.key);      // before anything reads a setting
     if (![[NSFileManager defaultManager] fileExistsAtPath:g.path]) { CxScopeSetRunning(nil); return @"The game file no longer exists."; }
     gGame = g;
 
-    gCard1Path = CxCardPath(0, g);
-    gCard2Path = CxCardPath(1, g);
+    // an N64 save is one file holding every save type; PlayStation memory cards do not apply
+    gCard1Path = n64 ? [CxDir(@"saves") stringByAppendingPathComponent:[g.key stringByAppendingString:@".n64srm"]] : CxCardPath(0, g);
+    gCard2Path = n64 ? nil : CxCardPath(1, g);
     [self stageCard2];
 
     gFastForward = false; gFrames = 0;
@@ -734,8 +769,22 @@ static NSString *gRunningKey;
     C.set_poll(poll_cb); C.set_state(input_cb);
 
     struct retro_game_info gi = { Persist(g.path), NULL, 0, NULL };
+    NSData *rom = nil;
+    if (n64) {                                 // this core takes the ROM's bytes, not its path
+        rom = [NSData dataWithContentsOfFile:g.path options:NSDataReadingMappedIfSafe error:nil];
+        gi.data = rom.bytes; gi.size = rom.length;
+    }
+    EAGLContext *old = [EAGLContext currentContext];
     bool ok = C.load(&gi);
+    if (ok && CxHWActive()) {
+        struct retro_system_av_info a; memset(&a, 0, sizeof a); C.av_info(&a);
+        CxHWEnter();
+        ok = CxHWSetSize(a.geometry.max_width, a.geometry.max_height);
+        if (ok) CxHWStart(); else C.unload();
+        CxHWLeave(old);
+    }
     if (!ok) {
+        CxHWStop();
         C.deinit(); gInited = false;
         [self removeCard2Staging];
         CxScopeSetRunning(nil);
@@ -760,10 +809,11 @@ static NSString *gRunningKey;
 
     [self applyControllerDevices];
     gDevicesDirty = false;
+    if (gN64) gHaveCheatPtrs = NO;            // the cheat database is for PlayStation games
     if (gHaveCheatPtrs) [self applyCheats:CxCheatsActive(g.key)];
 
-    if (gJit == 0) CxShowMessage(@"Dynarec blocked by the system: using the slow interpreter");
-    if (gCard1Path) CxShowMessage(@"Memory Card 1 connected");
+    if (!gN64 && gJit == 0) CxShowMessage(@"Dynarec blocked by the system: using the slow interpreter");
+    if (!gN64 && gCard1Path) CxShowMessage(@"Memory Card 1 connected");
     if (gCard2Path) CxShowMessage(@"Memory Card 2 connected");
     return nil;
 }
@@ -772,14 +822,18 @@ static NSString *gRunningKey;
     if (!gGameLoaded) return;
     StopAudio();
     [self saveCards];
+    EAGLContext *old = CxHWEnter();
     if (C.unload) C.unload();
     if (C.deinit) C.deinit();
+    CxHWLeave(old);
+    CxHWStop();
     if (gLog) { fclose(gLog); gLog = NULL; }
     gGameLoaded = false; gInited = false; gFastForward = false;
     gHoldArmed = false; for (int i = 0; i < 4; i++) gHoldLatch[i] = 0;
     [self removeCard2Staging];
     gCard1Snap = gCard2Snap = nil;
     CxScopeSetRunning(nil);
+    if (gN64 && C.h) { dlclose(C.h); memset(&C, 0, sizeof C); gN64 = NO; ForgetOptions(); }
     pthread_mutex_lock(&gVidLock); gNewFrame = false; pthread_mutex_unlock(&gVidLock);
 }
 
@@ -787,7 +841,9 @@ static NSString *gRunningKey;
 
 - (void)runFrame {
     if (gDevicesDirty) { gDevicesDirty = false; [self applyControllerDevices]; }
+    EAGLContext *old = CxHWEnter();
     C.run();
+    CxHWLeave(old);
     gFrames++;
     if (gLidFrames > 0 && --gLidFrames == 0 && gDisk.set_eject) gDisk.set_eject(false);
 }
@@ -797,7 +853,7 @@ static NSString *gRunningKey;
     if (!gGameLoaded) return nil;
     size_t n = C.ser_size ? C.ser_size() : 0;
     void *state = n ? malloc(n) : NULL;
-    if (state && C.ser(state, n)) {
+    if (!CxHWActive() && state && C.ser(state, n)) {
         gPreviewing = true;
         for (int i = 0; i < 4; i++) [self runFrame];
         UIImage *img = [self frameImageMaxWidth:640];
@@ -862,7 +918,10 @@ static NSString *gRunningKey;
     if (!n || !path.length) return NO;
     void *buf = malloc(n);
     if (!buf) return NO;
-    if (!C.ser(buf, n)) { free(buf); return NO; }
+    EAGLContext *old = CxHWEnter();
+    bool made = C.ser(buf, n);
+    CxHWLeave(old);
+    if (!made) { free(buf); return NO; }
     NSData *d = [NSData dataWithBytesNoCopy:buf length:n freeWhenDone:YES];
     if (![d writeToFile:path atomically:YES]) return NO;
     // remember which disc was in the drive
@@ -882,7 +941,10 @@ static NSString *gRunningKey;
     if (disc && [self discTitles].count > 1 && disc.integerValue != [self discIndex] && [self insertDisc:disc.integerValue]) {
         gLidFrames = 0; gDisk.set_eject(false);      // a state expects the lid to be shut
     }
-    return C.unser(d.bytes, d.length);
+    EAGLContext *old = CxHWEnter();
+    bool loaded = C.unser(d.bytes, d.length);
+    CxHWLeave(old);
+    return loaded;
 }
 - (void)saveCards {
     if (!gGameLoaded) return;
@@ -900,6 +962,17 @@ static NSString *gRunningKey;
 #pragma mark Host: frame image
 
 - (UIImage *)frameImageMaxWidth:(CGFloat)maxWidth {
+    if (CxHWActive()) {
+        UIImage *img = CxHWImage();
+        if (!img) return nil;
+        CGFloat th = img.size.height, tw = floor(th * gAspect + 0.5);
+        if (maxWidth > 0 && tw > maxWidth) { th = floor(th * (maxWidth / tw) + 0.5); tw = maxWidth; }
+        UIGraphicsBeginImageContextWithOptions(CGSizeMake(tw, th), YES, 1.0);
+        [img drawInRect:CGRectMake(0, 0, tw, th)];
+        UIImage *out = UIGraphicsGetImageFromCurrentImageContext();
+        UIGraphicsEndImageContext();
+        return out ?: img;
+    }
     unsigned w, h; BOOL fresh;
     const uint16_t *px = CxEngineLockFrame(&w, &h, &fresh);
     if (!px) return nil;

@@ -1,6 +1,7 @@
 // CxPlayerViewController.m - GL video, controls, menu, mini game list, state saving, shutdown.
 #import "CxPlayerViewController.h"
 #import "CxEngine.h"
+#import "CxHW.h"
 #import "CxStates.h"
 #import "CxPlayerMenu.h"
 #import "CxOverlay.h"
@@ -84,7 +85,7 @@ NSString *CxPendingStatePath;
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor blackColor];
 
-    _ctx = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES2];
+    _ctx = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES2 sharegroup:CxHWShareGroup()];
     _gl = [[GLKView alloc] initWithFrame:self.view.bounds context:_ctx];
     _gl.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _gl.delegate = self; _gl.enableSetNeedsDisplay = NO;
@@ -94,7 +95,7 @@ NSString *CxPendingStatePath;
     GLuint vs = [self compile:GL_VERTEX_SHADER src:
         "attribute vec4 a; varying vec2 t; void main(){ gl_Position=vec4(a.xy,0.0,1.0); t=a.zw; }"];
     GLuint fs = [self compile:GL_FRAGMENT_SHADER src:
-        "precision mediump float; varying vec2 t; uniform sampler2D s; void main(){ gl_FragColor=texture2D(s,t); }"];
+        "precision mediump float; varying vec2 t; uniform sampler2D s; void main(){ gl_FragColor=vec4(texture2D(s,t).rgb,1.0); }"];
     _prog = glCreateProgram(); glAttachShader(_prog, vs); glAttachShader(_prog, fs);
     glBindAttribLocation(_prog, 0, "a"); glLinkProgram(_prog);
     [self makeTexture];
@@ -571,7 +572,11 @@ NSString *CxPendingStatePath;
     if (!_tex) [self makeTexture];               // recreated after a memory warning
     glBindTexture(GL_TEXTURE_2D, _tex);
     unsigned w = 0, h = 0; BOOL fresh = NO;
-    const uint16_t *px = CxEngineLockFrame(&w, &h, &fresh);
+    float hu = 1, hv = 1;
+    GLuint hw = CxHWFrame(&w, &h, &hu, &hv);          // hardware cores hand over a finished texture
+    if (hw) glBindTexture(GL_TEXTURE_2D, hw);
+    else if (CxHWActive()) return;
+    const uint16_t *px = hw ? NULL : CxEngineLockFrame(&w, &h, &fresh);
     if (px) {
         if (fresh) {
             glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
@@ -584,7 +589,7 @@ NSString *CxPendingStatePath;
         }
         CxEngineUnlockFrame(fresh);
     }
-    if (!_tw) return;
+    if (!hw && !_tw) return;
 
     float dw = (float)view.drawableWidth, dh = (float)view.drawableHeight, vw, vh;
     CGSize bs = view.bounds.size;
@@ -599,8 +604,13 @@ NSString *CxPendingStatePath;
     float ct, cb, cl, cr;
     CxCropInsets(&ct, &cb, &cl, &cr);
     const GLfloat quad[] = { -1,-1, cl,1-cb,   1,-1, 1-cr,1-cb,   -1,1, cl,ct,   1,1, 1-cr,ct };
+    GLfloat q[16]; memcpy(q, quad, sizeof q);
+    if (hw) for (int i = 0; i < 4; i++) {           // only part of the texture is used, and it is bottom-up
+        q[i * 4 + 2] = quad[i * 4 + 2] * hu;
+        q[i * 4 + 3] = (1 - quad[i * 4 + 3]) * hv;
+    }
     glUseProgram(_prog);
-    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, quad); glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, q); glEnableVertexAttribArray(0);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 

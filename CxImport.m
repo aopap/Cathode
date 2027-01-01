@@ -34,7 +34,7 @@ static NSDictionary *Route(NSString *name, unsigned long long size, NSString **w
         for (NSString *p in @[ @"scph", @"psxonpsp", @"openbios", @"ps-", @"psx" ])
             if ([low hasPrefix:p]) return @{ @"dir": CxDir(@"system"), @"label": @"BIOS (system)" };
     }
-    if ([@[ @"chd", @"cue", @"bin", @"iso", @"img", @"pbp", @"m3u", @"sbi" ] containsObject:ext])
+    if ([@[ @"chd", @"cue", @"bin", @"iso", @"img", @"pbp", @"m3u", @"sbi", @"n64", @"z64", @"v64" ] containsObject:ext])
         return @{ @"dir": CxRoot(), @"label": @"Games" };
     if ([@[ @"jpg", @"jpeg", @"png" ] containsObject:ext]) return @{ @"dir": CxDir(@"covers"), @"label": @"Covers" };
     if ([ext isEqualToString:@"mcr"]) {

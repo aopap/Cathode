@@ -57,7 +57,7 @@ static BOOL CxIsDir(NSString *p) { struct stat st; return stat(p.fileSystemRepre
 static void CxCollect(NSString *dir, int level, NSMutableArray *out) {
     if (level > 6) return;
     static NSSet *exts; static dispatch_once_t once;
-    dispatch_once(&once, ^{ exts = [NSSet setWithObjects:@"cue", @"chd", @"iso", @"img", @"pbp", @"m3u", @"bin", nil]; });
+    dispatch_once(&once, ^{ exts = [NSSet setWithObjects:@"cue", @"chd", @"iso", @"img", @"pbp", @"m3u", @"bin", @"n64", @"z64", @"v64", nil]; });
     for (NSString *n in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil]) {
         if ([n hasPrefix:@"."]) continue;
         NSString *full = [dir stringByAppendingPathComponent:n];
