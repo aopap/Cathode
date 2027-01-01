@@ -1,4 +1,5 @@
 #import "CxKeyboard.h"
+#import "CxNav.h"
 #import "CxCards.h"
 #import "CxControlsView.h"
 
@@ -264,11 +265,15 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
 @end
 
 @implementation CxApplication
+- (void)sendEvent:(UIEvent *)event {
+    if (event.type == UIEventTypeTouches) CxNavTouched();
+    [super sendEvent:event];
+}
 - (void)handleKeyUIEvent:(id)event {
     @try {
         int code = [[event valueForKey:@"_keyCode"] intValue];
         BOOL down = [[event valueForKey:@"_isKeyDown"] boolValue];
-        if (code > 0) [[CxKeyboard shared] handleKeyCode:code down:down];
+        if (code > 0 && !CxNavKey(code, down)) [[CxKeyboard shared] handleKeyCode:code down:down];
     } @catch (NSException *e) { /* not a keyboard event, or the private keys are missing: ignore */ }
     if ([UIApplication instancesRespondToSelector:@selector(handleKeyUIEvent:)]) [super handleKeyUIEvent:event];
 }

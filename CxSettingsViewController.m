@@ -188,6 +188,18 @@ static CGFloat CxRowHeight(CxSettingsRow *r, CGFloat w) {
     [self setNeedsLayout];
 }
 - (void)setSelectedIndex:(NSInteger)i { _selectedIndex = i; [self setNeedsLayout]; }
+- (BOOL)cxNavAdjust:(int)step {
+    NSInteger i = _selectedIndex + step;
+    if (i + 1 == _locked) i += step;
+    if (i >= 0 && i < (NSInteger)_labels.count) { self.selectedIndex = i; [self sendActionsForControlEvents:UIControlEventValueChanged]; }
+    return YES;
+}
+- (BOOL)cxNavActivate {             // round and round
+    NSInteger n = (NSInteger)_labels.count, i = _selectedIndex;
+    for (NSInteger k = 0; k < n; k++) { i = (i + 1) % n; if (i + 1 != _locked) break; }
+    if (n && (i != _selectedIndex || _reselect)) { self.selectedIndex = i; [self sendActionsForControlEvents:UIControlEventValueChanged]; }
+    return YES;
+}
 - (void)layoutSubviews {
     [super layoutSubviews];
     self.backgroundColor = TrackBG(); _pill.backgroundColor = PillBG();
@@ -507,6 +519,39 @@ typedef NSArray *(^CxSectionsBuilder)(CxSettingsViewController *panel);
         }
         case CxRowNote: _text.frame = CGRectMake(16, 7, w - 32, h - 14); break;
     }
+}
+
+#pragma mark Controller / keyboard navigation
+
+- (BOOL)cxNavFocusable { return _kind != CxRowInfo && _kind != CxRowNote; }
+- (BOOL)cxNavActivate {
+    if (_kind == CxRowSwitch || _kind == CxRowCheat) {
+        if (_sw.enabled) { [_sw setOn:!_sw.on animated:YES]; [_sw sendActionsForControlEvents:UIControlEventValueChanged]; }
+        return YES;
+    }
+    if (_kind == CxRowSegments) return [_seg cxNavActivate];
+    if (_kind == CxRowSkin || _kind == CxRowFile) { [self faceTapped]; return YES; }
+    return _kind == CxRowSlider;            // nav, check and button rows: the table's didSelect
+}
+- (BOOL)cxNavAdjust:(int)step {
+    if (_kind == CxRowSegments) return [_seg cxNavAdjust:step];
+    if (_kind != CxRowSlider || !_slider.enabled) return NO;
+    float range = _slider.maximumValue - _slider.minimumValue;
+    float unit = (range > 1 && range <= 200) ? MAX(1, roundf(range / 20)) : range / 20;
+    _slider.value = _slider.value + step * unit;
+    [_slider sendActionsForControlEvents:UIControlEventValueChanged];
+    [_slider sendActionsForControlEvents:UIControlEventTouchUpInside];
+    return YES;
+}
+- (BOOL)cxNavDelete:(UIView *)focused {
+    if (self.row.onSwipeDelete) [self trashTapped];
+    else if (self.row.onDelete && _del) [_del sendActionsForControlEvents:UIControlEventTouchUpInside];
+    return YES;
+}
+- (BOOL)cxNavOptions:(UIView *)focused {
+    if (_kind == CxRowCheat) [self hexTapped];
+    else if (self.row.onSwipeRename) [self renameTapped];
+    return YES;
 }
 @end
 
@@ -1103,6 +1148,10 @@ static UIImage *CxTestCard(void) {
 }
 - (void)pushTitle:(NSString *)title custom:(UIView<CxPanelContent> *(^)(CGSize, CxSettingsViewController *))custom {
     CxPanelPage *pg = [CxPanelPage new]; pg.title = title; pg.makeCustom = custom; [self pushPage:pg];
+}
+- (BOOL)cxNavBack {
+    if (!self.screenMode && _stack.count > 1) [self popPage]; else [self closePanel];
+    return YES;
 }
 - (void)popPage {
     if (_stack.count < 2) return;

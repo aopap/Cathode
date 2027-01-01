@@ -705,6 +705,13 @@ typedef NS_ENUM(NSInteger, CxIconKind) { CxIconSave, CxIconLoad, CxIconCheat, Cx
 - (void)longPress:(UILongPressGestureRecognizer *)g {
     if (g.state != UIGestureRecognizerStateBegan || _saving) return;   // the Save screen deletes through the tap alert
     NSIndexPath *ip = [_cv indexPathForItemAtPoint:[g locationInView:_cv]];
+    [self confirmDeleteStateAt:ip];
+}
+- (BOOL)cxNavDelete:(UIView *)focused {
+    if ([focused isKindOfClass:[UICollectionViewCell class]]) [self confirmDeleteStateAt:[_cv indexPathForCell:(UICollectionViewCell *)focused]];
+    return YES;
+}
+- (void)confirmDeleteStateAt:(NSIndexPath *)ip {
     NSDictionary *st = ip ? [self stateAtIndexPath:ip] : nil;
     if (!st) return;
     UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Delete this state?" message:CxDateString(st[@"date"]) preferredStyle:UIAlertControllerStyleAlert];
