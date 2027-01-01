@@ -240,7 +240,6 @@ typedef NSArray *(^CxSectionsBuilder)(CxSettingsViewController *panel);
 @property (nonatomic) BOOL screenMode;
 @property (nonatomic, strong) CxGame *gameScope;    // set: the per-game settings of this game
 @property (nonatomic) BOOL globalScope;             // the main Settings: shows global values even with a game suspended
-@property (nonatomic) NSInteger gameTab;
 @property (nonatomic, copy) void (^searchChangedBlock)(CxSettingsViewController *panel, NSString *query);
 - (void)pushTitle:(NSString *)title build:(CxSectionsBuilder)build;
 - (void)pushTitle:(NSString *)title custom:(UIView<CxPanelContent> *(^)(CGSize size, CxSettingsViewController *panel))custom;
@@ -690,14 +689,6 @@ static UIView<CxPanelContent> *CxMakeCoversPage(CGSize size, CxSettingsViewContr
 
 #pragma mark - The panel
 
-// Segmented tab bar over the per-game settings.
-@interface CxScopeTabs : UIView
-@property (nonatomic, strong) CxPSegments *segments;
-@end
-@implementation CxScopeTabs
-- (void)layoutSubviews { [super layoutSubviews]; _segments.frame = CGRectMake(16, 14, self.bounds.size.width - 32, 34); }
-@end
-
 // NO when the running game is not the one whose settings are shown: its picture would be misleading.
 static BOOL CxHasPicture(void) {
     CxEngine *e = [CxEngine shared];
@@ -778,7 +769,10 @@ static UIImage *CxTestCard(void) {
         return;
     }
     [self applyChrome];
-    if (self.gameScope) { [self pushGameRoot]; return; }
+    if (self.gameScope) {
+        [self pushTitle:@"Game Settings" build:^NSArray *(CxSettingsViewController *p) { return CxGameSections(p); }];
+        return;
+    }
     [self pushTitle:@"Settings" build:^NSArray *(CxSettingsViewController *p) { return CxRootSections(p); }];
     if (self.openSkins) [self pushTitle:@"Skins" build:^NSArray *(CxSettingsViewController *pn) { return CxSkinsSections(pn); }];
     if (self.cheatGame) [self pushCheats:self.cheatGame pick:NO];
@@ -791,24 +785,6 @@ static UIImage *CxTestCard(void) {
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
     if (self.isBeingDismissed || self.navigationController.isBeingDismissed) CxScopeEndPanel((__bridge const void *)self);
-}
-
-- (void)pushGameRoot {
-    CxScopeTabs *tabs = [[CxScopeTabs alloc] initWithFrame:CGRectMake(0, 0, 320, 48)];
-    CxPSegments *s = [CxPSegments new];
-    s.titles = @[ @"Graphics", @"Screen", @"Skins", @"Controls", @"Region" ];
-    s.selectedIndex = self.gameTab;
-    [s addTarget:self action:@selector(gameTabChanged:) forControlEvents:UIControlEventValueChanged];
-    [tabs addSubview:s]; tabs.segments = s;
-    CxPanelPage *pg = [CxPanelPage new];
-    pg.title = @"Game Settings"; pg.header = tabs;
-    pg.build = ^NSArray *(CxSettingsViewController *p) { return CxGameSections(p); };
-    [self pushPage:pg];
-}
-- (void)gameTabChanged:(CxPSegments *)s {
-    self.gameTab = s.selectedIndex;
-    [self rebuild];
-    [(UITableView *)_stack.lastObject.view setContentOffset:CGPointZero animated:NO];
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldReceiveTouch:(UITouch *)t {
@@ -1312,20 +1288,19 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
 
 #pragma mark - Per-game settings
 
+static CxSettingsRow *CxGamePageRow(NSString *title, NSString *value, NSArray *(*sections)(CxSettingsViewController *)) {
+    return RNav(title, value, ^(CxSettingsViewController *p) {
+        [p pushTitle:title build:^NSArray *(CxSettingsViewController *pn) { return sections(pn); }];
+    });
+}
+// The root of the per-game window: one row per page, like the main Settings.
 static NSArray *CxGameSections(CxSettingsViewController *p) {
-    NSArray *secs;
-    switch (p.gameTab) {
-        case 1: {
-            CxSettingsSection *preview = Sec(nil, @"Shows the game's picture if this game is paused, otherwise a test card.", @[
-                RNav(@"Preview", nil, ^(CxSettingsViewController *pp) { [pp presentViewController:CxMakeScreenPanel() animated:YES completion:nil]; }) ]);
-            secs = [@[ preview ] arrayByAddingObjectsFromArray:CxScreenSections(p)];
-            break;
-        }
-        case 2:  secs = CxSkinsSections(p); break;
-        case 3:  secs = CxControlsSections(p); break;
-        case 4:  secs = CxRegionSections(p); break;
-        default: secs = CxGraphicsSections(p); break;
-    }
+    CxSettingsSection *pages = Sec(nil, nil, @[
+        CxGamePageRow(@"Graphics", nil, CxGraphicsSections),
+        RNav(@"Screen", nil, ^(CxSettingsViewController *pp) { [pp presentViewController:CxMakeScreenPanel() animated:YES completion:nil]; }),
+        CxGamePageRow(@"Skins", CxSkinTitle(CxCurrentSkinID()), CxSkinsSections),
+        CxGamePageRow(@"On Screen Controls", nil, CxControlsSections),
+        CxGamePageRow(@"Region", nil, CxRegionSections) ]);
     CxGame *game = p.gameScope;
     CxSettingsRow *del = RButton(@"Delete Game Settings", YES, ^(CxSettingsViewController *pp) {
         CxUIConfirm(pp, @"Delete Game Settings?", [NSString stringWithFormat:@"\"%@\" goes back to the global settings.", game.displayName], @"Delete", YES, ^{
@@ -1334,7 +1309,7 @@ static NSArray *CxGameSections(CxSettingsViewController *p) {
         });
     });
     NSString *note = [NSString stringWithFormat:@"These settings apply to %@ only. Anything you have not changed here follows Settings.", game.displayName];
-    return [secs arrayByAddingObject:Sec(nil, note, @[ del ])];
+    return @[ pages, Sec(nil, note, @[ del ]) ];
 }
 
 #pragma mark - Sub pages
