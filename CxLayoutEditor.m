@@ -712,7 +712,6 @@ static BOOL CxEditorSwitch(NSString *key) {          // editor toggles are remem
     [_minB setTitle:_collapsed ? @"Expand" : @"Minimize" forState:UIControlStateNormal];
     [UIView animateWithDuration:0.15 animations:^{ [self placeDeck]; }];
 }
-- (BOOL)cxNavBack { [self cancelTapped]; return YES; }     // asks before dropping changes
 - (void)cancelTapped {
     BOOL edited = _undo[0].count || _undo[1].count;
     if (!edited) { [self dismissViewControllerAnimated:YES completion:nil]; return; }

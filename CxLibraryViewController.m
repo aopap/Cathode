@@ -10,7 +10,6 @@
 #import "CxCoverManagerViewController.h"
 #import "CxMiniList.h"
 #import "CxSearch.h"
-#import "CxNav.h"
 
 UIViewController *CxMakeLibraryVC(void) { return [[CxLibraryViewController alloc] initWithFolder:nil]; }
 
@@ -956,9 +955,9 @@ static NSString *const kCell = @"cell", *const kGrid = @"grid", *const kCard = @
 - (void)longPress:(UILongPressGestureRecognizer *)gr {
     if (gr.state != UIGestureRecognizerStateBegan) return;
     NSIndexPath *ip = [_grid indexPathForItemAtPoint:[gr locationInView:_grid]];
-    if (ip) [self showMenuFor:_items[ip.item] from:[_grid cellForItemAtIndexPath:ip] in:_grid];
-}
-- (void)showMenuFor:(CxItem *)it from:(UIView *)cell in:(UIView *)list {
+    if (!ip) return;
+    CxItem *it = _items[ip.item];
+    UICollectionViewCell *cell = [_grid cellForItemAtIndexPath:ip];
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:it.name message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     __weak typeof(self) ws = self;
     [sheet addAction:[UIAlertAction actionWithTitle:@"Rename" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [ws promptRename:it]; }]];
@@ -970,43 +969,9 @@ static NSString *const kCell = @"cell", *const kGrid = @"grid", *const kCard = @
     [sheet addAction:[UIAlertAction actionWithTitle:@"Delete" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) { [ws confirmDelete:it]; }]];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     // iPad: action sheets must be anchored to a view or UIKit throws.
-    sheet.popoverPresentationController.sourceView = cell ?: list;
-    sheet.popoverPresentationController.sourceRect = cell ? cell.bounds : CGRectMake(CGRectGetMidX(list.bounds), CGRectGetMidY(list.bounds), 1, 1);
+    sheet.popoverPresentationController.sourceView = cell ?: _grid;
+    sheet.popoverPresentationController.sourceRect = cell ? cell.bounds : CGRectMake(CGRectGetMidX(_grid.bounds), CGRectGetMidY(_grid.bounds), 1, 1);
     [self presentViewController:sheet animated:YES completion:nil];
-}
-
-#pragma mark Controller / keyboard navigation
-
-- (CxItem *)itemForCell:(UIView *)v {
-    NSInteger i = NSNotFound;
-    for (UIView *s = v.superview; s && i == NSNotFound; s = s.superview) {
-        if (s != _table && s != _grid) continue;        // not the mini list's table: its rows are not _items
-        if ([v isKindOfClass:[UITableViewCell class]] && [s isKindOfClass:[UITableView class]]) {
-            NSIndexPath *ip = [(UITableView *)s indexPathForCell:(UITableViewCell *)v];
-            if (ip) i = ip.row;
-        } else if ([v isKindOfClass:[UICollectionViewCell class]] && [s isKindOfClass:[UICollectionView class]]) {
-            NSIndexPath *ip = [(UICollectionView *)s indexPathForCell:(UICollectionViewCell *)v];
-            if (ip) i = ip.item;
-        }
-    }
-    return (i != NSNotFound && i < (NSInteger)_items.count) ? _items[i] : nil;
-}
-- (BOOL)cxNavOptions:(UIView *)focused {
-    CxItem *it = [self itemForCell:focused];
-    if (it) [self showMenuFor:it from:focused in:focused.superview];
-    return YES;
-}
-- (BOOL)cxNavDelete:(UIView *)focused {
-    CxItem *it = [self itemForCell:focused];
-    if (it) [self confirmDelete:it];
-    return YES;
-}
-- (void)cxNavSearch { if (_mini) [_mini cxNavSearch]; else [_search expand]; }
-- (BOOL)cxNavBack {
-    if (_mini) return [_mini cxNavBack];
-    if (!_search.active) return NO;
-    [_search collapse];
-    return YES;
 }
 
 #pragma mark Actions

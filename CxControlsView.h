@@ -17,7 +17,6 @@ FOUNDATION_EXPORT NSInteger CxControlsViewsOnScreen(void);
 // reported once (element id, see CxKeyboard elementIDs) and does not reach the game. NO when no controller is connected.
 FOUNDATION_EXPORT BOOL CxControllerCaptureStart(void (^handler)(NSString *element));
 FOUNDATION_EXPORT void CxControllerCaptureStop(void);
-FOUNDATION_EXPORT BOOL CxControllerCaptureActive(void);
 
 // Where the game picture goes inside a view of this size: the whole view in landscape; in portrait (with on-screen controls
 // for Player 1) the part above the skin's controls band.

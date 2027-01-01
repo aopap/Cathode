@@ -242,11 +242,6 @@ static const CGFloat kPanelW = 320, kBarH = 44;
 
 - (void)viewTapped { [_search collapse]; if (self.onViewButton) self.onViewButton(); }
 
-- (void)cxNavSearch { [_search expand]; }
-- (BOOL)cxNavBack {
-    if (_search.active) [_search collapse]; else [self backgroundTapped];
-    return YES;
-}
 - (void)openSettings {
     [_search collapse];
     [[self rootPresenter] presentViewController:CxMakeSettingsVC() animated:YES completion:nil];     // Settings is a floating panel: always modal
