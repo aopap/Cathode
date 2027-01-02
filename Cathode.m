@@ -35,7 +35,20 @@ void CxRegisterPrefDefaults(void) {
         CxPrefShowMessages: @YES, CxPrefShowFPS: @NO, CxPrefShowSpeed: @NO, CxPrefShowResolution: @NO, CxPrefDiagPosition: @"tl",
         CxPrefCard1Mode: @"pergame", CxPrefCard2Mode: @"none",
         CxPrefTheme: @"dark",
-        CxPrefMenuItems: @[@"saveState", @"loadState", @"cheats", @"fastForward", @"hold", @"screenshot", @"stats", @"audio", @"opacity", @"resolution", @"skins"] }];
+        CxPrefMenuItems: CxDefaultMenuItems() }];
+}
+NSArray<NSString *> *CxDefaultMenuItems(void) {
+    return @[@"saveState", @"loadState", @"disc", @"audio", @"stats", @"skins", @"fastForward", @"opacity", @"resolution"];
+}
+// "disc" cannot be switched off (the menu shows it only for a game with several discs); older saved lists lack it.
+NSArray<NSString *> *CxMenuItems(void) {
+    id raw = CxObject(CxPrefMenuItems);
+    NSArray *items = [raw isKindOfClass:[NSArray class]] ? raw : CxDefaultMenuItems();
+    if ([items containsObject:@"disc"]) return items;
+    NSMutableArray *a = [items mutableCopy];
+    NSUInteger at = [a indexOfObject:@"loadState"];
+    [a insertObject:@"disc" atIndex:at == NSNotFound ? 0 : at + 1];
+    return a;
 }
 // A per-game value (CxGameSettings) hides the global one while its game is in scope.
 id CxObject(NSString *key) { return CxScopedValue(key) ?: [[CxPrefStore shared] objectForKey:key]; }

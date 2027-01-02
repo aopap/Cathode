@@ -1580,8 +1580,23 @@ static NSArray *CxScreenSections(CxSettingsViewController *p) {
     [secs addObject:Sec(nil, @"4:3 is the original shape. 16:9 is for games with a widescreen patch: it stretches the picture, it does not show more. Stretch to Fit fills the whole space for the game.", @[
         Keyed(RSegs(@"Aspect Ratio", @[@"4:3", @"16:9", @"Stretch to Fit"], aspect, YES, ^(CxSettingsViewController *pp, NSInteger i) { CxSet(@"cx.aspect", @(i)); [pp rebuild]; }), @"cx.aspect") ])];
 
-    CxAddChoice(secs, @"Horizontal Overscan", CxOptionEnding(@"show_overscan"), @[@"disabled", @"auto", @"hack"], @[@"Disabled", @"Auto", @"Hack"],
-                @"Shows the areas left and right of the picture that a television would hide.");
+    NSInteger crop = (NSInteger)CxDouble(@"cx.cropMode") == 2 ? 2 : 0;
+    CxSettingsRow *cr = RSegs(@"Overscan Crop", @[@"Off", @"Detect", @"Manual"], crop, YES, ^(CxSettingsViewController *pp, NSInteger i) {
+        if (i == 1 && !CxDetectCrop()) { CxUIAlert(pp, @"Overscan Crop", @"The borders could not be measured. Try again on a scene that is not dark."); [pp rebuild]; return; }
+        if (i != 1) CxSet(@"cx.cropMode", @(i));          // Detect has already switched to Manual
+        [pp rebuild];
+    });
+    cr.keys = @[ @"cx.cropMode" ];
+    cr.lockedSegment = CxHasPicture() ? 0 : 2;                  // Detect needs a paused picture to look at
+    NSString *foot = @"Cuts black borders off the picture. Detect measures the paused game and sets the sliders in Manual, where you can adjust them.";
+    NSMutableArray *cropRows = [NSMutableArray arrayWithObject:cr];
+    for (NSArray *a in @[ @[@"Top", @"cx.cropT", @36], @[@"Bottom", @"cx.cropB", @36], @[@"Left", @"cx.cropL", @48], @[@"Right", @"cx.cropR", @48] ]) {
+        CxSettingsRow *r = CxPrefSlider(a[0], a[1], 0, [a[2] floatValue], 1, 0, @" px");
+        r.enabled = (crop == 2);
+        [cropRows addObject:r];
+    }
+    [secs addObject:Sec(nil, foot, cropRows)];
+
     NSDictionary *cen = CxOptionEnding(@"screen_centering");
     CxAddChoice(secs, @"Screen Centering", cen, @[@"auto", @"game", @"borderless", @"manual"], @[@"Auto", @"Game", @"Borderless", @"Manual"],
                 @"Where the picture is placed on the emulated screen.");
@@ -1600,22 +1615,8 @@ static NSArray *CxScreenSections(CxSettingsViewController *p) {
     }
     if (pos.count) [secs addObject:Sec(nil, @"Position and height used when Screen Centering is Manual.", pos)];
 
-    NSInteger crop = (NSInteger)CxDouble(@"cx.cropMode") == 2 ? 2 : 0;
-    CxSettingsRow *cr = RSegs(@"Overscan Crop", @[@"Off", @"Detect", @"Manual"], crop, YES, ^(CxSettingsViewController *pp, NSInteger i) {
-        if (i == 1 && !CxDetectCrop()) { CxUIAlert(pp, @"Overscan Crop", @"The borders could not be measured. Try again on a scene that is not dark."); [pp rebuild]; return; }
-        if (i != 1) CxSet(@"cx.cropMode", @(i));          // Detect has already switched to Manual
-        [pp rebuild];
-    });
-    cr.keys = @[ @"cx.cropMode" ];
-    cr.lockedSegment = CxHasPicture() ? 0 : 2;                  // Detect needs a paused picture to look at
-    NSString *foot = @"Cuts black borders off the picture. Detect measures the paused game and sets the sliders in Manual, where you can adjust them.";
-    NSMutableArray *cropRows = [NSMutableArray arrayWithObject:cr];
-    for (NSArray *a in @[ @[@"Top", @"cx.cropT", @36], @[@"Bottom", @"cx.cropB", @36], @[@"Left", @"cx.cropL", @48], @[@"Right", @"cx.cropR", @48] ]) {
-        CxSettingsRow *r = CxPrefSlider(a[0], a[1], 0, [a[2] floatValue], 1, 0, @" px");
-        r.enabled = (crop == 2);
-        [cropRows addObject:r];
-    }
-    [secs addObject:Sec(nil, foot, cropRows)];
+    CxAddChoice(secs, @"Horizontal Overscan", CxOptionEnding(@"show_overscan"), @[@"disabled", @"auto", @"hack"], @[@"Disabled", @"Auto", @"Hack"],
+                @"Shows the areas left and right of the picture that a television would hide.");
     return secs;
 }
 
@@ -1623,26 +1624,34 @@ static NSArray *CxScreenSections(CxSettingsViewController *p) {
 
 static NSArray *CxControlsSections(CxSettingsViewController *p) {
     NSArray *ids = @[ @"touch", @"controller", @"keyboard", @"none" ], *names = @[ @"Touch", @"Controller", @"Keyboard", @"None" ];
-    NSMutableArray *players = [NSMutableArray array], *mapped = [NSMutableArray array];
+    NSMutableArray *players = [NSMutableArray array];
     for (int n = 1; n <= 4; n++) {
         NSString *cur = CxPlayerSource(n);
-        NSInteger sel = (NSInteger)[ids indexOfObject:cur]; if (sel == NSNotFound) sel = 3;
-        [players addObject:Keyed(RSegs([NSString stringWithFormat:@"Player %d", n], names, sel, YES, ^(CxSettingsViewController *pp, NSInteger i) {
-            CxSet(CxPrefPlayerSource(n), ids[i]); [pp rebuild]; }), CxPrefPlayerSource(n))];
-        if ([cur isEqualToString:@"controller"] || [cur isEqualToString:@"keyboard"]) [mapped addObject:@(n)];
+        NSString *title = [NSString stringWithFormat:@"Player %d", n], *key = CxPrefPlayerSource(n);
+        CxSettingsRow *player = RNav(title, CxSourceText(n), ^(CxSettingsViewController *pp) {
+            [pp pushTitle:title build:^NSArray *(CxSettingsViewController *pn) {
+                NSString *now = CxString(key) ?: @"none";
+                NSMutableArray *rows = [NSMutableArray array];
+                for (NSUInteger i = 0; i < ids.count; i++) {
+                    NSString *pick = ids[i];
+                    CxSettingsRow *row = RCheck(names[i], nil, [now isEqualToString:pick], ^(CxSettingsViewController *q) {
+                        CxSet(key, pick); [q rebuild]; });
+                    if (row.on) row.keys = @[ key ];
+                    [rows addObject:row];
+                }
+                NSMutableArray *page = [NSMutableArray arrayWithObject:Sec(nil, nil, rows)];
+                if ([now isEqualToString:@"controller"] || [now isEqualToString:@"keyboard"]) {     // only these can be remapped
+                    CxSettingsRow *setup = RNav(@"Input Setup", nil, ^(CxSettingsViewController *q) { [q presentFull:CxMakeKeyboardSetupVC(n)]; });
+                    setup.keys = @[ CxPrefKeyProfile, CxPrefPadProfile ];
+                    [page addObject:Sec(nil, @"Remap the keys of a keyboard or the buttons of a controller.", @[ setup ])];
+                }
+                return page;
+            }];
+        });
+        // the profile keys are listed here too, so per-game marking still sees what Input Setup changes
+        player.keys = [cur isEqualToString:@"controller"] || [cur isEqualToString:@"keyboard"] ? @[ key, CxPrefKeyProfile, CxPrefPadProfile ] : @[ key ];
+        [players addObject:player];
     }
-    CxSettingsRow *setup = RNav(@"Input Setup", nil, ^(CxSettingsViewController *pp) {
-        if (mapped.count == 1) { [pp presentFull:CxMakeKeyboardSetupVC([mapped[0] intValue])]; return; }
-        [pp pushTitle:@"Input Setup" build:^NSArray *(CxSettingsViewController *pn) {
-            NSMutableArray *rows = [NSMutableArray array];
-            for (NSNumber *x in mapped)
-                [rows addObject:RNav([NSString stringWithFormat:@"Player %@", x], CxSourceText(x.intValue), ^(CxSettingsViewController *q) {
-                    [q presentFull:CxMakeKeyboardSetupVC(x.intValue)]; })];
-            if (!rows.count) [rows addObject:RInfo(@"Nothing to map", @"Set a player to Controller or Keyboard first.")];
-            return @[ Sec(nil, nil, rows) ];
-        }];
-    });
-    setup.keys = @[ CxPrefKeyProfile, CxPrefPadProfile ];
     NSDictionary *bounds = CxOptionEnding(@"analog_axis_modifier");
     NSMutableArray *analog = [NSMutableArray array];
     [analog addObject:Keyed(RSwitch(@"Start in Analog Mode", CxBool(@"cx.analogStart"), ^(CxSettingsViewController *pp, BOOL on) { CxSet(@"cx.analogStart", @(on)); }), @"cx.analogStart")];
@@ -1650,7 +1659,6 @@ static NSArray *CxControlsSections(CxSettingsViewController *p) {
     [secs addObject:Sec(@"Players", @"Touch for players 2 to 4 shows a compact pad along the top. Controllers are assigned in the order they connect.", players)];
     [secs addObject:Sec(nil, @"Early PlayStation 1 games ignore or completely lock up when analog mode is enabled", analog)];
     CxAddChoice(secs, @"Analog Axis Bounds", bounds, @[@"square", @"circle"], @[@"Square", @"Circle"], @"The range the sticks report: a circle like the real pad, or a square.");
-    [secs addObject:Sec(nil, @"Remap the keys of a keyboard or the buttons of a controller.", @[ setup ])];
     [secs addObject:Sec(@"Analog Sticks", @"Shared by all players. Precise gives finer control near the centre.", @[
         CxPrefSlider(@"Sensitivity", @"cx.stickSensitivity", 50, 200, 5, 100, @"%"),
         CxPrefSlider(@"Dead Zone", @"cx.stickDeadZone", 0, 30, 1, 0, @"%"),
@@ -1910,13 +1918,12 @@ static UIView<CxPanelContent> *CxMakeColumnsPage(CGSize size, CxSettingsViewCont
 
 // Ordered array: the menu shows the switched-on tiles in this order. Show Game List and Exit Game are fixed and not listed.
 static UIView<CxPanelContent> *CxMakeMenuItemsPage(CGSize size, CxSettingsViewController *panel) {
-    NSArray *all = @[@"saveState", @"loadState", @"cheats", @"fastForward", @"hold", @"screenshot", @"stats", @"audio", @"opacity", @"resolution", @"skins"];
+    NSArray *all = [CxDefaultMenuItems() arrayByAddingObjectsFromArray:@[@"cheats", @"screen", @"hold", @"screenshot"]];
     NSDictionary *titles = @{ @"saveState": @"Save State", @"loadState": @"Load State", @"cheats": @"Cheat Codes", @"fastForward": @"Fast Forward",
-                              @"hold": @"Hold Buttons", @"screenshot": @"Screenshot", @"stats": @"Stats", @"audio": @"Audio", @"opacity": @"Opacity", @"resolution": @"Internal Resolution", @"skins": @"Skins" };
-    id raw = CxObject(CxPrefMenuItems);
-    NSArray *shown = [raw isKindOfClass:[NSArray class]] ? raw : @[@"saveState", @"loadState", @"cheats", @"fastForward", @"hold", @"screenshot", @"stats", @"audio", @"opacity", @"resolution", @"skins"];
-    return [[CxOrderListView alloc] initWithFrame:CGRectMake(0, 0, size.width, size.height) allIDs:all titles:titles shown:shown fixed:[NSSet set]
-        footer:@"Choose which tiles the in-game menu shows and drag the handles to set their order. Show Game List and Exit Game are always in the menu."
+                              @"hold": @"Hold Buttons", @"screenshot": @"Screenshot", @"stats": @"Stats", @"audio": @"Audio", @"opacity": @"Opacity", @"resolution": @"Internal Resolution", @"skins": @"Skins",
+                              @"disc": @"Swap Disc", @"screen": @"Screen" };
+    return [[CxOrderListView alloc] initWithFrame:CGRectMake(0, 0, size.width, size.height) allIDs:all titles:titles shown:CxMenuItems() fixed:[NSSet setWithObject:@"disc"]
+        footer:@"Choose which tiles the in-game menu shows and drag the handles to set their order. Show Game List and Exit Game are always in the menu. Swap Disc is always on and appears only for games with more than one disc."
         save:^(NSArray<NSString *> *ids) { CxSet(CxPrefMenuItems, ids); }];
 }
 

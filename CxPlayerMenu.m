@@ -332,21 +332,14 @@ typedef NS_ENUM(NSInteger, CxIconKind) { CxIconSave, CxIconLoad, CxIconCheat, Cx
         @"screenshot":  @[@(CxIconCamera), @"Screenshot"],
         @"stats":       @[@(CxIconStats),  @"Stats"],
         @"skins":       @[@(CxIconSkins),  @"Skins"],
-        @"disc":        @[@(CxIconDisc),   @"Change Disc"],
+        @"disc":        @[@(CxIconDisc),   @"Swap Disc"],
         @"screen":      @[@(CxIconScreen), @"Screen"] };
-    NSArray *items = CxObject(CxPrefMenuItems);          // ORDERED
-    if (![items isKindOfClass:[NSArray class]])
-        items = @[@"saveState", @"loadState", @"cheats", @"fastForward", @"hold", @"screenshot", @"stats", @"audio", @"opacity", @"resolution", @"skins"];
-
+    NSArray *items = CxMenuItems();                      // ORDERED
     _tiles = [NSMutableArray array]; _keys = [NSMutableArray array]; _layout = [NSMutableArray array];
     __weak CxPlayerMenuView *w = self;
-    if ([[CxEngine shared] discTitles].count > 1) {        // not part of the customisable list: shown when it can be used
-        NSMutableArray *a = [items mutableCopy];
-        NSUInteger at = [a indexOfObject:@"loadState"];
-        [a insertObject:@"disc" atIndex:at == NSNotFound ? 0 : at + 1];
-        items = a;
+    if ([[CxEngine shared] discTitles].count < 2) {      // Swap Disc only when there is a disc to swap to
+        NSMutableArray *m = [items mutableCopy]; [m removeObject:@"disc"]; items = m;
     }
-    items = [items arrayByAddingObject:@"screen"];       // always offered, after the customisable tiles
     for (NSString *k in items) {
         if ([_keys containsObject:k]) continue;
         if ([k isEqualToString:@"audio"] && !_volume) {
