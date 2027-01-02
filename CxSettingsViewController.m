@@ -1,3 +1,4 @@
+#import "Cathode.h"
 #import "CxSettingsViewController.h"
 #import "CxGameSettings.h"
 #import "CxCards.h"
@@ -1286,7 +1287,7 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
     NSString *address = CxWiFiAddress();
     NSString *wifi = !CxWiFiIsOn() ? @"Add games, covers and more from a browser on the same network."
         : (address ? [NSString stringWithFormat:@"Open %@ in a browser on the same network. It stays on while Cathode is open.", address]
-                   : @"Connect the iPad to a Wi-Fi network, then switch this off and on.");
+                   : [NSString stringWithFormat:@"Connect the %@ to a Wi-Fi network, then switch this off and on.", CxDeviceName()]);
     [secs addObject:Sec(nil, wifi, @[
         RNav(@"Web", nil, ^(CxSettingsViewController *pp) { [pp presentViewController:CxMakeBrowser() animated:YES completion:nil]; }),
         RSwitch(@"Wi-Fi Transfer", CxWiFiIsOn(), ^(CxSettingsViewController *pp, BOOL on) {
@@ -1467,7 +1468,7 @@ static NSArray *CxSkinsSections(CxSettingsViewController *p) {
         if (!p.gameScope && ![d[@"bundled"] boolValue]) {            // skins that come with the app cannot be deleted
             NSString *folder = [sid substringFromIndex:5];
             sr.onSwipeDelete = ^(CxSettingsViewController *pp) {
-                CxUIConfirm(pp, @"Delete Skin?", [NSString stringWithFormat:@"\"%@\" is removed from the iPad.", title], @"Delete", YES, ^{
+                CxUIConfirm(pp, @"Delete Skin?", [NSString stringWithFormat:@"\"%@\" is removed from the %@.", title, CxDeviceName()], @"Delete", YES, ^{
                     [[NSFileManager defaultManager] removeItemAtPath:[CxDir(@"skins") stringByAppendingPathComponent:folder] error:nil];
                     CxReplaceSkin(sid, nil);      // games that used it follow the global skin; globally, the default
                     [pp rebuild];
@@ -1485,7 +1486,7 @@ static NSArray *CxSkinsSections(CxSettingsViewController *p) {
             RSlider(@"Opacity", (float)(round(CxDouble(CxPrefOverlayOpacity) / 5.0) * 5), 0, 100, 5,
                     ^NSString *(float v) { return [NSString stringWithFormat:@"%d%%", (int)v]; },
                     ^(CxSettingsViewController *pp, float v) { CxSet(CxPrefOverlayOpacity, @((int)v)); }) ]),
-        Sec(@"Skins", @"Every skin is a folder in the skins folder (skins/<name>, with info.json, landscape-ipad.pdf and optionally portrait-ipad.pdf). Bundled skins are copied there at launch and are never overwritten; copy more folders in with file sharing. Swipe a skin left to rename or delete it (skins that come with the app stay). Skins apply to Player 1; a suspended game picks the change up when you resume.", rows) ];
+        Sec(@"Skins", @"Every skin is a folder in the skins folder (skins/<name>). Add more skins with file sharing. Skins apply to Player 1.", rows) ];
     CxSettingsSection *stick = Sec(nil, @"Press inside a stick's touch area, away from the stick, and it jumps to your finger until you lift it. A larger Margin in Edit Layout gives it more room.",
         @[ Keyed(RSwitch(@"Stick Touch", CxBool(@"cx.stickTouchOn"), ^(CxSettingsViewController *pp, BOOL on) { CxSet(@"cx.stickTouchOn", @(on)); }), @"cx.stickTouchOn") ]);
     if (p.gameScope) return @[ stick, Sec(@"Skins", nil, rows) ];      // per game: no editing, deleting or opacity
@@ -1655,7 +1656,7 @@ static NSArray *CxControlsSections(CxSettingsViewController *p) {
         CxPrefSlider(@"Dead Zone", @"cx.stickDeadZone", 0, 30, 1, 0, @"%"),
         Keyed(RSegs(@"Response Curve", @[@"Linear", @"Precise"], CxBool(@"cx.stickPrecise") ? 1 : 0, YES, ^(CxSettingsViewController *pp, NSInteger i) { CxSet(@"cx.stickPrecise", @(i == 1)); }), @"cx.stickPrecise") ])];
     NSInteger multi = (NSInteger)CxDouble(@"cx.multitapPort");
-    [secs addObject:Sec(nil, @"Only for games that support a Multitap. Port 2 keeps Player 1 alone and puts players 2 to 4 on the Multitap, which most such games expect. Port 1 puts all four on it. Some games only look for it when they start or on their player screen.", @[
+    [secs addObject:Sec(nil, @"Only for games that support a Multitap. Off for two player games. Port 1 for 4 player games. Some games only look for it when they start or on their player screen.", @[
         Keyed(RSegs(@"Multitap", @[@"Off", @"Port 1", @"Port 2"], multi, YES, ^(CxSettingsViewController *pp, NSInteger i) { CxSet(@"cx.multitapPort", @(i)); [[CxEngine shared] refreshOptions]; [pp rebuild]; }), @"cx.multitapPort") ])];
     return secs;
 }
@@ -1705,7 +1706,7 @@ static NSArray *CxBiosSections(CxSettingsViewController *p) {
         NSString *path = f.path;
         row.kind = CxRowFile;
         row.onSwipeDelete = ^(CxSettingsViewController *pp) {
-            CxUIConfirm(pp, @"Delete BIOS?", [NSString stringWithFormat:@"%@ is deleted from the iPad.", name], @"Delete", YES, ^{
+            CxUIConfirm(pp, @"Delete BIOS?", [NSString stringWithFormat:@"%@ is deleted from the %@.", name, CxDeviceName()], @"Delete", YES, ^{
                 [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
                 if ([CxString(CxPrefBios) isEqualToString:name]) { CxSet(CxPrefBios, nil); [[CxEngine shared] setOption:@"auto" forKey:@"pcsx_rearmed_bios"]; }
                 [pp rebuild];

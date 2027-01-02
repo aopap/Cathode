@@ -1,3 +1,4 @@
+#import "Cathode.h"
 #import "CxKeyboard.h"
 #import "CxCards.h"
 #import "CxControlsView.h"
@@ -567,7 +568,7 @@ static NSMutableDictionary *CxLoadPadProfiles(void) {
             [me say:[NSString stringWithFormat:@"Set to %@.", [CxKeyboard nameForElement:element]]];
             [me refreshAll];
         });
-        if (!ok) { _capturing = nil; [self refreshKeys]; [self say:@"No controller is connected. Pair an MFi controller in the iPad's Bluetooth settings first."]; return; }
+        if (!ok) { _capturing = nil; [self refreshKeys]; [self say:[NSString stringWithFormat:@"No controller is connected. Pair an MFi controller in the %@'s Bluetooth settings first.", CxDeviceName()]]; return; }
         [self say:[NSString stringWithFormat:@"Press the button for %@ on the controller. Tap the button again to cancel.", [CxKeyboard titleForAction:aid]]];
         return;
     }

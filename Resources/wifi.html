@@ -31,7 +31,7 @@ button.alt{background:var(--line);color:var(--text)}
 <tr><td>.mcr</td><td>Memory cards <small>(exit the game first)</small></td></tr>
 <tr><td>.zip .7z</td><td>Unpacked, each file sorted as above. An archive with info.json is installed as a skin.</td></tr>
 </table>
-<p><small>Keep Cathode open on the iPad while files are being sent.</small></p></div>
+<p><small>Keep Cathode open on the {{device}} while files are being sent.</small></p></div>
 </main><script>
 var queue=[],busy=false,drop=document.getElementById('drop'),pick=document.getElementById('pick'),list=document.getElementById('list');
 drop.onclick=function(){pick.click()};
@@ -50,7 +50,7 @@ function send(it){
   request('GET','/check?name='+encodeURIComponent(it.name)+'&size='+it.f.size,null,null,function(r){
     if(r.error)return done(it,r.error,'bad');
     if(!r.exists)return upload(it,'ask',r.folder);
-    var box=ask(it,'Already on the iPad ('+r.folder+').');
+    var box=ask(it,'Already on the {{device}} ('+r.folder+').');
     btn(box,'','Replace',function(){upload(it,'replace',r.folder)});
     var field=el('input','','',box);field.value=r.suggestion;field.size=Math.min(48,r.suggestion.length+4);
     btn(box,'','Save with this name',function(){it.name=field.value;send(it)});
@@ -62,13 +62,13 @@ function upload(it,mode,folder){
   it.st.className='dim';it.st.textContent='Sending to '+folder+'…';
   request('PUT','/upload?name='+encodeURIComponent(it.name)+'&mode='+mode,it.f,function(e){
     it.bar.value=e.loaded/e.total;
-    if(e.loaded===e.total){it.bar.removeAttribute('value');it.st.textContent=/\.(zip|7z)$/i.test(it.name)?'Unpacking on the iPad…':'Saving…'}
+    if(e.loaded===e.total){it.bar.removeAttribute('value');it.st.textContent=/\.(zip|7z)$/i.test(it.name)?'Unpacking on the {{device}}…':'Saving…'}
   },function(r){result(it,r)},lost(it));
 }
 function result(it,r){
   if(r.conflicts){
-    var finish=function(m){it.st.textContent='Unpacking on the iPad…';it.st.className='dim';request('PUT','/finish?token='+r.token+'&mode='+m,null,null,function(x){result(it,x)},lost(it))};
-    var box=ask(it,'Already on the iPad: '+r.conflicts.join(', '));
+    var finish=function(m){it.st.textContent='Unpacking on the {{device}}…';it.st.className='dim';request('PUT','/finish?token='+r.token+'&mode='+m,null,null,function(x){result(it,x)},lost(it))};
+    var box=ask(it,'Already on the {{device}}: '+r.conflicts.join(', '));
     btn(box,'','Replace',function(){finish('replace')});
     btn(box,'','Keep both (add a number)',function(){finish('rename')});
     btn(box,'alt','Skip',function(){finish('skip')});

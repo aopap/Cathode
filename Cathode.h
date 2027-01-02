@@ -3,6 +3,9 @@
 #ifndef CATHODE_H
 #define CATHODE_H
 #import <UIKit/UIKit.h>
+
+// "iPad", "iPhone" or "iPod touch", for text shown to the user.
+static inline NSString *CxDeviceName(void) { return [UIDevice currentDevice].model; }
 #include "libretro_min.h"   // RETRO_PAD_* button ids
 
 #pragma mark - Paths (everything lives under Documents/PS1 so existing games, saves and states keep working)

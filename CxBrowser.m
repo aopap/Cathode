@@ -137,7 +137,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
 
 - (void)askSingle:(NSString *)tmp name:(NSString *)name folder:(NSString *)folder suggestion:(NSString *)suggestion {
     [self ask:^(UIViewController *host) {
-        UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Already on the iPad"
+        UIAlertController *a = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Already on the %@", CxDeviceName()]
             message:[NSString stringWithFormat:@"%@ is already in %@. Replace it, or save under another name?", name, folder] preferredStyle:UIAlertControllerStyleAlert];
         [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = suggestion; }];
         __weak UIAlertController *wa = a;
@@ -153,7 +153,7 @@ static NSString *const CxDownloadsChanged = @"CxDownloadsChanged";
 - (void)askArchive:(NSString *)tmp name:(NSString *)name conflicts:(NSArray *)conflicts {
     [self ask:^(UIViewController *host) {
         NSString *list = [[conflicts subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)6, conflicts.count))] componentsJoinedByString:@"\n"];
-        UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Already on the iPad" message:list preferredStyle:UIAlertControllerStyleAlert];
+        UIAlertController *a = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Already on the %@", CxDeviceName()] message:list preferredStyle:UIAlertControllerStyleAlert];
         for (NSArray *c in @[ @[ @"Keep both (add a number)", @"rename" ], @[ @"Replace", @"replace" ], @[ @"Skip these", @"skip" ] ])
             [a addAction:[UIAlertAction actionWithTitle:c[0] style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self file:tmp as:name mode:c[1]]; }]];
         [host presentViewController:a animated:YES completion:nil];

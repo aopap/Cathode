@@ -40,7 +40,7 @@ static NSDictionary *Route(NSString *name, unsigned long long size, NSString **w
     if ([ext isEqualToString:@"mcr"]) {
         __block BOOL busy = NO;
         dispatch_sync(dispatch_get_main_queue(), ^{ busy = CxSuspendedGame() != nil || [[CxEngine shared] isRunning]; });
-        if (busy) { *why = @"Exit the game on the iPad before sending a memory card."; return nil; }
+        if (busy) { *why = [NSString stringWithFormat:@"Exit the game on the %@ before sending a memory card.", CxDeviceName()]; return nil; }
         return @{ @"dir": CxDir(@"cards"), @"label": @"Memory cards" };
     }
     *why = @"Unsupported file type.";
@@ -172,7 +172,7 @@ static NSDictionary *ImportArchive(NSString *path, NSString *name, NSString *mod
             }
         }
     }
-    if (total + (20ull << 20) > CxImportFreeSpace()) return @{ @"error": @"Not enough free space on the iPad to unpack this." };
+    if (total + (20ull << 20) > CxImportFreeSpace()) return @{ @"error": [NSString stringWithFormat:@"Not enough free space on the %@ to unpack this.", CxDeviceName()] };
 
     // unpack next to nothing first, so a damaged archive leaves no half files behind
     NSString *stage = [CxImportTempDir() stringByAppendingPathComponent:[[NSUUID UUID] UUIDString]];
@@ -233,7 +233,7 @@ NSDictionary *CxImportFile(NSString *path, NSString *name, NSString *mode) {
         NSDictionary *r = CxImportSafeName(name) ? Route(name, [[fm attributesOfItemAtPath:path error:nil] fileSize], &why) : nil;
         NSString *dest = [r[@"dir"] stringByAppendingPathComponent:name];
         if (!r) result = @{ @"error": why ?: @"That file name cannot be used." };
-        else if (Exists(dest) && ![mode isEqualToString:@"replace"]) result = @{ @"error": @"That file is already on the iPad." };
+        else if (Exists(dest) && ![mode isEqualToString:@"replace"]) result = @{ @"error": [NSString stringWithFormat:@"That file is already on the %@.", CxDeviceName()] };
         else if (MoveInPlace(path, dest)) {
             NSString *note = CoverNote(name);
             result = @{ @"saved": @[ name ], @"folder": r[@"label"], @"notes": note ? @[ note ] : @[] };

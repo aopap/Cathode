@@ -5,6 +5,7 @@
 //   PUT /upload?name=&mode=       the file as the request body; mode = ask | replace | skip
 //   PUT /finish?token=&mode=      answer to an "ask" for an archive with files that already exist
 // PUT and the Host check keep other web sites in the computer's browser from writing to the iPad.
+#import "Cathode.h"
 #import <UIKit/UIKit.h>
 #import "CxWiFi.h"
 #import "CxImport.h"
@@ -68,7 +69,7 @@ static void Upload(int fd, NSString *query, const char *first, size_t got, unsig
     NSString *name = Param(query, @"name"), *mode = Param(query, @"mode") ?: @"ask", *why = nil;
     NSDictionary *check = CxImportCheck(name, length);
     if (check[@"error"]) why = check[@"error"];
-    else if (length + (20ull << 20) > CxImportFreeSpace()) why = @"Not enough free space on the iPad.";
+    else if (length + (20ull << 20) > CxImportFreeSpace()) why = [NSString stringWithFormat:@"Not enough free space on the %@.", CxDeviceName()];
     if (why) { ReceiveBody(fd, first, got, length, nil); ReplyJSON(fd, @{ @"error": why }); return; }
 
     NSString *token = [[NSUUID UUID] UUIDString];
@@ -124,7 +125,8 @@ static void Serve(int fd) {
     if (!host.length || !isdigit([host characterAtIndex:0])) { Reply(fd, 403, @"text/plain", [NSData data]); return; }
 
     if ([method isEqualToString:@"GET"] && [target isEqualToString:@"/"]) {
-        NSData *page = [NSData dataWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"wifi" ofType:@"html"]];
+        NSString *html = [NSString stringWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"wifi" ofType:@"html"] encoding:NSUTF8StringEncoding error:nil];
+        NSData *page = [[html stringByReplacingOccurrencesOfString:@"{{device}}" withString:CxDeviceName()] dataUsingEncoding:NSUTF8StringEncoding];
         Reply(fd, page ? 200 : 404, @"text/html; charset=utf-8", page ?: [NSData data]);
     } else if ([method isEqualToString:@"GET"] && [target isEqualToString:@"/check"]) {
         unsigned long long size = strtoull((Param(query, @"size") ?: @"0").UTF8String, NULL, 10);

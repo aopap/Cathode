@@ -2,6 +2,7 @@
 // The SDK's own SzArEx_Extract unpacks a whole solid block into memory, which a 700 MB game would not survive on a
 // 512 MB iPad, so the 7z data is decoded here as a stream.
 #define Z7_DECL_Int32_AS_long    // UInt32 must match the one Apple's headers define
+#import "Cathode.h"
 #import "CxArchive.h"
 #import <zlib.h>
 #include <sys/stat.h>
@@ -93,7 +94,7 @@ static BOOL ZipUnpackOne(FILE *f, uint32_t method, uint32_t crc, uint32_t csize,
     free(in); free(out);
     if (fclose(o)) ok = NO;
     if (ok && (total != usize || sum != crc)) ok = NO;
-    if (!ok) *error = @"Unpacking failed: the archive is damaged or the iPad is out of space.";
+    if (!ok) *error = [NSString stringWithFormat:@"Unpacking failed: the archive is damaged or the %@ is out of space.", CxDeviceName()];
     return ok;
 }
 
@@ -189,7 +190,7 @@ static BOOL SzDecodeFolder(CxSz *a, UInt32 fo, NSDictionary *dest, NSString **er
         Byte pr[5]; memcpy(pr, props, 5);
         UInt32 dict = LE32(pr + 1);
         if (dict > unpackLeft) dict = unpackLeft < 4096 ? 4096 : (UInt32)unpackLeft;
-        if (dict > MAX_DICT) { *error = @"The .7z dictionary is too large for this iPad. Compress it with 64 MB or less."; return NO; }
+        if (dict > MAX_DICT) { *error = [NSString stringWithFormat:@"The .7z dictionary is too large for this %@. Compress it with 64 MB or less.", CxDeviceName()]; return NO; }
         memcpy(pr + 1, &dict, 4);
         if (LzmaDec_Allocate(&l1, pr, 5, &gAlloc) != SZ_OK) { *error = @"Not enough memory to unpack."; return NO; }
         LzmaDec_Init(&l1);
@@ -197,7 +198,7 @@ static BOOL SzDecodeFolder(CxSz *a, UInt32 fo, NSDictionary *dest, NSString **er
         Byte prop = props[0];
         while (prop > 0 && ((UInt64)(2 | ((prop - 1) & 1)) << ((prop - 1) / 2 + 11)) >= unpackLeft) prop--;
         UInt64 dict = prop >= 40 ? 0xFFFFFFFFu : ((UInt64)(2 | (prop & 1)) << (prop / 2 + 11));
-        if (dict > MAX_DICT) { *error = @"The .7z dictionary is too large for this iPad. Compress it with 64 MB or less."; return NO; }
+        if (dict > MAX_DICT) { *error = [NSString stringWithFormat:@"The .7z dictionary is too large for this %@. Compress it with 64 MB or less.", CxDeviceName()]; return NO; }
         if (Lzma2Dec_Allocate(&l2, prop, &gAlloc) != SZ_OK) { *error = @"Not enough memory to unpack."; return NO; }
         Lzma2Dec_Init(&l2);
     }
@@ -229,7 +230,7 @@ static BOOL SzDecodeFolder(CxSz *a, UInt32 fo, NSDictionary *dest, NSString **er
     if (s.out) fclose(s.out);
     if (method == 0x030101) LzmaDec_Free(&l1, &gAlloc);
     if (method == 0x21) Lzma2Dec_Free(&l2, &gAlloc);
-    if (!ok || s.failed) { *error = @"Unpacking failed: the archive is damaged or the iPad is out of space."; return NO; }
+    if (!ok || s.failed) { *error = [NSString stringWithFormat:@"Unpacking failed: the archive is damaged or the %@ is out of space.", CxDeviceName()]; return NO; }
     return YES;
 }
 
