@@ -65,7 +65,9 @@ FOUNDATION_EXPORT void   CxSet(NSString *key, id value);   // saves and posts Cx
 @class CxGame;
 
 #define CxPrefTheme         @"cx.theme"        // @"dark" (default) | @"light"
-#define CxPrefMenuItems     @"cx.menuItems"    // NSArray of: saveState loadState cheats fastForward hold screenshot stats audio (default all)
+#define CxPrefMenuItems     @"cx.menuItems"    // ordered NSArray of tile ids; read it with CxMenuItems()
+FOUNDATION_EXPORT NSArray<NSString *> *CxDefaultMenuItems(void);     // what is on, in order, until changed
+FOUNDATION_EXPORT NSArray<NSString *> *CxMenuItems(void);            // the saved list, always with "disc"
 #define CxPrefKeyProfiles   @"cx.keyProfiles"  // owned by Worker 3
 #define CxPrefKeyProfile    @"cx.keyProfile"   // owned by Worker 3
 #define CxPrefPadProfiles   @"cx.padProfiles"   // controller button profiles: name -> {action id -> element id}
