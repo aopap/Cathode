@@ -1265,8 +1265,8 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
         [pp pushTitle:@"Skins" build:^NSArray *(CxSettingsViewController *pn) { return CxSkinsSections(pn); }]; })];
     [g addObject:RNav(@"On Screen Controls", nil, ^(CxSettingsViewController *pp) {
         [pp pushTitle:@"On Screen Controls" build:^NSArray *(CxSettingsViewController *pn) { return CxControlsSections(pn); }]; })];
-    [secs addObject:Sec(nil, nil, g)];
-    [secs addObject:Sec(nil, nil, @[
+    [secs addObject:Sec(@"Controls", nil, g)];
+    [secs addObject:Sec(@"Screen & Graphics", nil, @[
         RNav(@"Screen", nil, ^(CxSettingsViewController *pp) { [pp presentViewController:CxMakeScreenPanel() animated:YES completion:nil]; }),
         RNav(@"Graphics", nil, ^(CxSettingsViewController *pp) {
             [pp pushTitle:@"Graphics" build:^NSArray *(CxSettingsViewController *pn) { return CxGraphicsSections(pn); }]; }) ])];
@@ -1288,7 +1288,7 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
     NSString *wifi = !CxWiFiIsOn() ? @"Add games, covers and more from a browser on the same network."
         : (address ? [NSString stringWithFormat:@"Open %@ in a browser on the same network. It stays on while Cathode is open.", address]
                    : [NSString stringWithFormat:@"Connect the %@ to a Wi-Fi network, then switch this off and on.", CxDeviceName()]);
-    [secs addObject:Sec(nil, wifi, @[
+    [secs addObject:Sec(@"File Sharing", wifi, @[
         RNav(@"Web", nil, ^(CxSettingsViewController *pp) { [pp presentViewController:CxMakeBrowser() animated:YES completion:nil]; }),
         RSwitch(@"Wi-Fi Transfer", CxWiFiIsOn(), ^(CxSettingsViewController *pp, BOOL on) {
             if (!CxWiFiSetOn(on)) CxUIAlert(pp, @"Wi-Fi Transfer", @"The server could not start.");
@@ -1299,6 +1299,7 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
     [secs addObject:Sec(@"List", nil, @[
         RNav(@"List Columns", nil, ^(CxSettingsViewController *pp) { [pp pushTitle:@"List Columns" custom:^UIView<CxPanelContent> *(CGSize sz, CxSettingsViewController *pn) { return CxMakeColumnsPage(sz, pn); }]; }),
         RNav(@"Player Menu", nil, ^(CxSettingsViewController *pp) { [pp pushTitle:@"Player Menu" custom:^UIView<CxPanelContent> *(CGSize sz, CxSettingsViewController *pn) { return CxMakeMenuItemsPage(sz, pn); }]; }),
+        RNav(@"Covers", nil, ^(CxSettingsViewController *pp) { [pp pushTitle:@"Covers" custom:^UIView<CxPanelContent> *(CGSize sz, CxSettingsViewController *pn) { return CxMakeCoversPage(sz, pn); }]; }),
         RSwitch(@"Grid View Card", CxBool(CxPrefGridTopBar), ^(CxSettingsViewController *pp, BOOL on) { CxSet(CxPrefGridTopBar, @(on)); }),
         RSwitch(@"Remember last game", CxBool(CxPrefRememberLast), ^(CxSettingsViewController *pp, BOOL on) { CxSet(CxPrefRememberLast, @(on)); }),
         RSwitch(@"Auto Save", CxBool(CxPrefAutoSave), ^(CxSettingsViewController *pp, BOOL on) { CxSet(CxPrefAutoSave, @(on)); }),
@@ -1312,14 +1313,11 @@ static NSArray *CxRootSections(CxSettingsViewController *p) {
             });
         }) ])];
 
-    [secs addObject:Sec(nil, nil, @[
-        RSegs(@"Theme", @[@"Light", @"Dark"], CxIsLight() ? 0 : 1, YES, ^(CxSettingsViewController *pp, NSInteger i) { CxSet(CxPrefTheme, i == 0 ? @"light" : @"dark"); }) ])];
-
-    // More
-    [secs addObject:Sec(nil, nil, @[
+    // Extra: theme, stats and the rest
+    [secs addObject:Sec(@"Extra", nil, @[
+        RSegs(@"Theme", @[@"Light", @"Dark"], CxIsLight() ? 0 : 1, YES, ^(CxSettingsViewController *pp, NSInteger i) { CxSet(CxPrefTheme, i == 0 ? @"light" : @"dark"); }),
         RNav(@"Stats", nil, ^(CxSettingsViewController *pp) {
             [pp pushTitle:@"Stats" build:^NSArray *(CxSettingsViewController *pn) { return CxStatsSections(pn); }]; }),
-        RNav(@"Covers", nil, ^(CxSettingsViewController *pp) { [pp pushTitle:@"Covers" custom:^UIView<CxPanelContent> *(CGSize sz, CxSettingsViewController *pn) { return CxMakeCoversPage(sz, pn); }]; }),
         RNav(@"Cheats", nil, ^(CxSettingsViewController *pp) {
             [pp pushCheats:CxSuspendedGame() ?: [[CxLibrary shared] lastPlayedGame] ?: [CxLibrary shared].games.firstObject pick:YES];
         }),
@@ -1773,14 +1771,22 @@ static NSArray *CxCoreSections(CxSettingsViewController *p) {
                       [[CxEngine shared] resetOptions]; [pp rebuild]; }); }) ]) ];
 }
 
+static CxSettingsRow *CxLinkRow(NSString *title, NSString *detail, NSString *url) {
+    return RNav(title, detail, ^(CxSettingsViewController *pp) { [[UIApplication sharedApplication] openURL:[NSURL URLWithString:url]]; });
+}
 static NSArray *CxAboutSections(CxSettingsViewController *p) {
     NSString *ver = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"0.6";
     return @[
         Sec(nil, nil, @[ RInfo(@"Cathode", [NSString stringWithFormat:@"Version %@", ver]) ]),
+        Sec(nil, nil, @[
+            CxLinkRow(@"Author: aopap", @"github.com/aopap", @"https://github.com/aopap"),
+            CxLinkRow(@"License: GNU GPL 2.0", @"Source code", @"https://github.com/aopap/Cathode") ]),
         Sec(@"Credits", nil, @[
             RInfo(@"PCSX ReARMed", @"PlayStation emulation core by notaz and contributors, based on PCSX. Used under the GNU GPL."),
             RInfo(@"libretro", @"The libretro API connects the emulation core to this app."),
-            RInfo(@"Game database", @"Titles, serial numbers, regions and release years come from a community game database.") ]) ];
+            RInfo(@"Game database", @"Titles, serial numbers, regions and release years come from Redump (redump.org)."),
+            RInfo(@"Cheat database", @"DuckStation chtdb. Cheats are copyright of their original authors."),
+            RInfo(@"LZMA SDK", @"7z support by Igor Pavlov. Public domain.") ]) ];
 }
 
 UIViewController *CxMakeSettingsVC(void) {
@@ -2129,7 +2135,11 @@ static UIView<CxPanelContent> *CxMakeMenuItemsPage(CGSize size, CxSettingsViewCo
 - (void)showPorts {
     [_port1 setTitle:[@"Card 1: " stringByAppendingString:CxCardModeText(CxString(CxPrefCard1Mode))] forState:UIControlStateNormal];
     [_port2 setTitle:[@"Card 2: " stringByAppendingString:CxCardModeText(CxString(CxPrefCard2Mode))] forState:UIControlStateNormal];
-    _port1.backgroundColor = _port2.backgroundColor = CardBG();
+    // grey like "Choose a card"; a step darker in light mode, where FieldBG is the panel's own colour
+    for (UIButton *b in @[ _port1, _port2 ]) {
+        [b setTitleColor:CxTextColor() forState:UIControlStateNormal];
+        b.backgroundColor = CxIsLight() ? TrackBG() : FieldBG();
+    }
 }
 - (void)portTapped:(UIButton *)b {
     int port = (b == _port1) ? 0 : 1;
@@ -2140,7 +2150,7 @@ static UIView<CxPanelContent> *CxMakeMenuItemsPage(CGSize size, CxSettingsViewCo
     [super layoutSubviews];
     CGFloat W = self.bounds.size.width, H = self.bounds.size.height - 46, m = 16, gap = 12;
     if (!_port1) {
-        _port1 = PillButton(@"", Blue(), CardBG(), 14); _port2 = PillButton(@"", Blue(), CardBG(), 14);
+        _port1 = PillButton(@"", CxTextColor(), FieldBG(), 14); _port2 = PillButton(@"", CxTextColor(), FieldBG(), 14);
         for (UIButton *b in @[ _port1, _port2 ]) { [b addTarget:self action:@selector(portTapped:) forControlEvents:UIControlEventTouchUpInside]; b.titleLabel.adjustsFontSizeToFitWidth = YES; [self addSubview:b]; }
         [self showPorts];
     }
@@ -2349,6 +2359,7 @@ static void CxLoadPanelImage(NSString *path, CGFloat maxPixel, void (^done)(UIIm
     _thumb = [UIImageView new]; _thumb.contentMode = UIViewContentModeScaleAspectFit; _thumb.layer.cornerRadius = 8; _thumb.clipsToBounds = YES;
     _titleLabel = Lbl(nil, BoldFont(15), CxTextColor(), NSTextAlignmentLeft);
     _subLabel = Lbl(nil, Font(12), Gray(), NSTextAlignmentLeft);
+    _subLabel.adjustsFontSizeToFitWidth = YES; _subLabel.minimumScaleFactor = 0.7;
     _deleteButton = PillButton(@"Delete", Red(), [Red() colorWithAlphaComponent:0.15], 13);
     for (UIView *v in @[_thumb, _titleLabel, _subLabel, _deleteButton]) [self.contentView addSubview:v];
     return self;
@@ -2480,7 +2491,8 @@ static void CxLoadStateFromPanel(CxSettingsViewController *panel, NSString *key,
 @implementation CxStatesPage {
     __weak CxSettingsViewController *_panel;
     UITableView *_table; UILabel *_empty;
-    NSArray<NSDictionary *> *_items;      // folders: @{key, name, count, date, thumb}; states: @{key, name, state}
+    UISegmentedControl *_sort;            // folder list only
+    NSArray<NSDictionary *> *_items;      // folders: @{key, name, count, date, size, thumb}; states: @{key, name, state}
     NSString *_key;
 }
 - (instancetype)initWithFrame:(CGRect)f panel:(CxSettingsViewController *)panel key:(NSString *)key {
@@ -2490,6 +2502,13 @@ static void CxLoadStateFromPanel(CxSettingsViewController *panel, NSString *key,
     _table.dataSource = self; _table.delegate = self; _table.rowHeight = 84;
     _table.tableFooterView = [UIView new];
     [self addSubview:_table];
+    if (!_key) {
+        _sort = [[UISegmentedControl alloc] initWithItems:@[ @"Name", @"Date", @"Size" ]];
+        NSUInteger at = [@[ @"name", @"date", @"size" ] indexOfObject:CxString(@"cx.stateSort") ?: @"name"];
+        _sort.selectedSegmentIndex = at == NSNotFound ? 0 : (NSInteger)at;
+        [_sort addTarget:self action:@selector(sortChanged) forControlEvents:UIControlEventValueChanged];
+        [self addSubview:_sort];
+    }
     _empty = Lbl(@"No save states yet.\nOpen the in-game menu and choose Save State.", Font(14), Gray(), NSTextAlignmentCenter);
     _empty.numberOfLines = 0; [self addSubview:_empty];
     [self reloadContent];
@@ -2498,7 +2517,9 @@ static void CxLoadStateFromPanel(CxSettingsViewController *panel, NSString *key,
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat W = self.bounds.size.width, H = self.bounds.size.height;
-    _table.frame = CGRectMake(0, 8, W, H - 8);
+    CGFloat top = _sort ? 46 : 8;
+    _sort.frame = CGRectMake(16, 8, W - 32, 30);
+    _table.frame = CGRectMake(0, top, W, H - top);
     _empty.frame = CGRectMake(24, 120, W - 48, 60);
 }
 - (void)reloadContent {
@@ -2513,15 +2534,29 @@ static void CxLoadStateFromPanel(CxSettingsViewController *panel, NSString *key,
         } else if (states.count) {
             NSString *thumb = @"";
             for (NSDictionary *st in states) if (st[@"thumb"]) { thumb = st[@"thumb"]; break; }
-            [items addObject:@{ @"key": key, @"name": name, @"count": @(states.count), @"date": states.firstObject[@"date"], @"thumb": thumb }];
+            unsigned long long size = 0;
+            NSString *dir = [CxStates directoryForKey:key];
+            for (NSString *file in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil])
+                size += [[[NSFileManager defaultManager] attributesOfItemAtPath:[dir stringByAppendingPathComponent:file] error:nil] fileSize];
+            [items addObject:@{ @"key": key, @"name": name, @"count": @(states.count), @"date": states.firstObject[@"date"], @"size": @(size), @"thumb": thumb }];
         }
     }
-    if (!_key) [items sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) { return [a[@"name"] caseInsensitiveCompare:b[@"name"]]; }];
+    NSInteger order = _sort.selectedSegmentIndex;          // name A-Z, newest first, largest first
+    if (!_key) [items sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        NSComparisonResult r = NSOrderedSame;
+        if (order == 1) r = [CxStateDate(b[@"date"]) compare:CxStateDate(a[@"date"])];
+        else if (order == 2) r = [b[@"size"] compare:a[@"size"]];
+        return r != NSOrderedSame ? r : [a[@"name"] caseInsensitiveCompare:b[@"name"]];
+    }];
     _items = items;
     _table.backgroundColor = [UIColor clearColor]; _table.separatorColor = Hairline();
     _table.indicatorStyle = CxIsLight() ? UIScrollViewIndicatorStyleDefault : UIScrollViewIndicatorStyleWhite;
     _empty.hidden = items.count > 0; _empty.textColor = Gray();
     [_table reloadData];
+}
+- (void)sortChanged {
+    CxSet(@"cx.stateSort", @[ @"name", @"date", @"size" ][_sort.selectedSegmentIndex]);
+    [self reloadContent];
 }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s { return (NSInteger)_items.count; }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
@@ -2542,8 +2577,9 @@ static void CxLoadStateFromPanel(CxSettingsViewController *panel, NSString *key,
     } else {
         NSUInteger n = [it[@"count"] unsignedIntegerValue];
         c.titleLabel.text = it[@"name"];
-        c.subLabel.text = [NSString stringWithFormat:@"%lu state%@  ·  %@", (unsigned long)n, n == 1 ? @"" : @"s",
-                           [NSDateFormatter localizedStringFromDate:CxStateDate(it[@"date"]) dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterNoStyle]];
+        c.subLabel.text = [NSString stringWithFormat:@"%lu state%@  ·  %@  ·  %@", (unsigned long)n, n == 1 ? @"" : @"s",
+                           [NSDateFormatter localizedStringFromDate:CxStateDate(it[@"date"]) dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterShortStyle],
+                           [NSByteCountFormatter stringFromByteCount:[it[@"size"] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]];
         c.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         c.deleteButton.hidden = YES;
         thumbPath = [it[@"thumb"] length] ? it[@"thumb"] : nil;
